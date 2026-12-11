@@ -7,6 +7,9 @@ import android.net.Uri
 import android.app.ActivityManager
 import android.os.Bundle
 import android.os.Build
+import android.os.DropBoxManager
+import android.os.Handler
+import android.os.Looper
 import android.view.WindowManager
 import android.system.Os
 import android.system.OsConstants
@@ -23,6 +26,8 @@ import java.security.MessageDigest
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.zip.GZIPInputStream
 
 internal object MaiaEngine {
     private val MODEL_ASSET = BuildConfig.MAIA_MODEL_ASSET
@@ -52,6 +57,7 @@ internal object MaiaEngine {
         }
         val model = cachedModel(context, onPhase)
         onPhase("maia-session-create")
+        CrashLog.log("session-create ${CrashLog.memoryLine(context)}")
         val created = OrtSession.SessionOptions().use { options ->
             // Keep peak memory and thread pressure predictable on 6 GB phones.
             options.setIntraOpNumThreads(2)
@@ -165,6 +171,7 @@ class MainActivity : FlutterActivity() {
     private var engineAttached = false
 
     private fun setProcessPhase(phase: String) {
+        CrashLog.log("phase:$phase")
         devDiagnostics?.record("engine.$phase")
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         try {
@@ -174,6 +181,155 @@ class MainActivity : FlutterActivity() {
         } catch (_: RuntimeException) {
             // Process-state summaries are diagnostic hints and may be throttled.
         }
+    }
+
+    /**
+     * Copies the previous run's crash summary from the system DropBox into
+     * the crash log on the next launch. Native crashes (data_app_native_crash)
+     * carry the signal, fault address and a partial backtrace — exactly what
+     * is missing when the process dies inside ONNX Runtime. On this device
+     * DropBoxManager.getInstance does not exist, so the instance comes from
+     * the DropBox system service with a reflective protected-constructor
+     * fallback; entry listing falls back to getNextEntry when getEntries is
+     * absent from the runtime.
+     */
+    private fun logPreviousCrashes() {
+        try {
+            val dropBox = dropBoxManager()
+            if (dropBox == null) {
+                CrashLog.log("dropbox-unavailable: no instance")
+                return
+            }
+            var logged = 0
+            val entries = dropBoxEntries(dropBox)
+            if (entries != null) {
+                for (entry in entries) {
+                    if (logged >= 6) break
+                    val text = dropBoxEntryText(entry)
+                    val time = entry.timeMillis
+                    entry.close()
+                    if (!text.contains(packageName)) continue
+                    CrashLog.log("dropbox[${entry.tag} @ $time] $text")
+                    logged++
+                }
+            } else {
+                for (tag in listOf(
+                    "data_app_native_crash",
+                    "data_app_native_crash_2",
+                    "data_app_crash",
+                    "data_app_anr",
+                    "data_app_process_crash",
+                )) {
+                    var startTime = 0L
+                    var count = 0
+                    while (count < 3 && logged < 6) {
+                        val entry = dropBox.getNextEntry(tag, startTime) ?: break
+                        val text = dropBoxEntryText(entry)
+                        val time = entry.timeMillis
+                        entry.close()
+                        if (text.contains(packageName)) {
+                            CrashLog.log("dropbox[$tag @ $time] $text")
+                            logged++
+                        }
+                        count++
+                        startTime = time + 1
+                    }
+                }
+            }
+            if (logged == 0) CrashLog.log("dropbox: no prior crash entries for $packageName")
+        } catch (error: Throwable) {
+            CrashLog.log("dropbox-unavailable ${error.javaClass.simpleName}: ${error.message}")
+        }
+    }
+
+    private fun dropBoxManager(): DropBoxManager? {
+        (getSystemService(Context.DROPBOX_SERVICE) as? DropBoxManager)?.let { return it }
+        return try {
+            val constructor = DropBoxManager::class.java.getDeclaredConstructor()
+            constructor.isAccessible = true
+            constructor.newInstance()
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun dropBoxEntries(dropBox: DropBoxManager): Iterable<DropBoxManager.Entry>? = try {
+        val getEntries = dropBox.javaClass.getMethod(
+            "getEntries",
+            String::class.java,
+            Boolean::class.javaPrimitiveType,
+            Int::class.javaPrimitiveType,
+        )
+        @Suppress("UNCHECKED_CAST")
+        getEntries.invoke(dropBox, "data_app_", true, 30) as? Iterable<DropBoxManager.Entry>
+    } catch (_: NoSuchMethodException) {
+        null
+    }
+
+    /**
+     * The app can read its own logcat without adb (its UID sees its own
+     * logs). ORT's own error output, Java stack traces and — if the UID
+     * permits — the debuggerd "Fatal signal"/tombstone summary lines end up
+     * here, giving the native crash signature without DropBox.
+     */
+    private fun logCatSnapshot() {
+        try {
+            val process = ProcessBuilder("logcat", "-d", "-v", "time").start()
+            val text = process.inputStream.bufferedReader(Charsets.UTF_8).readText()
+            if (!process.waitFor(10, TimeUnit.SECONDS)) process.destroy()
+            val keywords = listOf(
+                "Fatal signal",
+                "F DEBUG",
+                "signal",
+                "onnxruntime",
+                "Ort",
+                "maia",
+                "AndroidRuntime",
+                "abort",
+                "libc",
+                "tombstone",
+                "Exception",
+            )
+            var logged = 0
+            for (raw in text.lineSequence()) {
+                if (logged >= 60) break
+                if (keywords.any { raw.contains(it, ignoreCase = true) }) {
+                    CrashLog.log("logcat ${raw.take(300)}")
+                    logged++
+                }
+            }
+            if (logged == 0) CrashLog.log("logcat: no matching lines in ${text.length} chars")
+        } catch (error: Throwable) {
+            CrashLog.log("logcat-unavailable ${error.javaClass.simpleName}: ${error.message}")
+        }
+    }
+
+    /** Charts the Java heap fill seen between launch and the first inference. */
+    private fun startHeapSampler() {
+        val handler = Handler(Looper.getMainLooper())
+        var sample = 0
+        val sampler = object : Runnable {
+            override fun run() {
+                sample++
+                CrashLog.log("heap-sample t=${sample}s ${CrashLog.memoryLine(this@MainActivity)}")
+                if (sample < 12) handler.postDelayed(this, 1_000)
+            }
+        }
+        handler.postDelayed(sampler, 1_000)
+    }
+
+    private fun dropBoxEntryText(entry: DropBoxManager.Entry): String = try {
+        val stream = entry.inputStream ?: return ""
+        stream.use {
+            val bytes = if (entry.flags and DropBoxManager.IS_GZIPPED != 0) {
+                GZIPInputStream(stream).readBytes()
+            } else {
+                stream.readBytes()
+            }
+            String(bytes, Charsets.UTF_8).take(2500)
+        }
+    } catch (_: Throwable) {
+        ""
     }
 
     private fun exitReasonName(reason: Int): String = when (reason) {
@@ -309,6 +465,10 @@ class MainActivity : FlutterActivity() {
                         call.argument<String>("shareTitle") ?: "")
                     "dataDirectory" -> result.success(filesDir.absolutePath)
                     "systemDiagnostics" -> result.success(systemDiagnostics())
+                    "crashLog" -> {
+                        CrashLog.log(call.argument<String>("entry") ?: "")
+                        result.success(null)
+                    }
                     "devTraceContext", "devTraceReport", "saveDevDiagnostics" -> {
                         val trace = devDiagnostics
                         if (trace == null) result.error("unsupported", "Dev only", null) else trace.handle(call, result)
@@ -381,6 +541,29 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        CrashLog.init(this)
+        val previousUncaught = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            CrashLog.log("uncaught on ${thread.name}: ${error.javaClass.name}: ${error.message}")
+            CrashLog.log(error.stackTraceToString().take(4000))
+            previousUncaught?.uncaughtException(thread, error)
+        }
+        CrashLog.log(
+            "startup sdk=${Build.VERSION.SDK_INT} android=${Build.VERSION.RELEASE} " +
+                "device=${Build.MANUFACTURER} ${Build.MODEL} ${Build.DEVICE} " +
+                "ort=${BuildConfig.MAIA_RUNTIME_VERSION} flavor=${BuildConfig.FLAVOR} " +
+                "version=${BuildConfig.VERSION_NAME}+${BuildConfig.VERSION_CODE} " +
+                "model=${BuildConfig.MAIA_MODEL_FILE} bytes=${BuildConfig.MAIA_MODEL_BYTES} " +
+                CrashLog.memoryLine(this),
+        )
+        Thread(
+            {
+                logPreviousCrashes()
+                logCatSnapshot()
+            },
+            "crash-log-snapshot",
+        ).apply { isDaemon = true }.start()
+        startHeapSampler()
         restoredSamplingDocument = savedInstanceState?.getString("samplingDocumentSnapshot")
         super.onCreate(savedInstanceState)
         boardScanWorker // Initialize cleanup of abandoned private scanner files.
@@ -420,11 +603,18 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onTrimMemory(level: Int) {
+        CrashLog.log("trim-memory level=$level ${CrashLog.memoryLine(this)}")
         devDiagnostics?.record("activity.trim-memory", mapOf("level" to level))
         super.onTrimMemory(level)
     }
 
+    override fun onLowMemory() {
+        CrashLog.log("low-memory ${CrashLog.memoryLine(this)}")
+        super.onLowMemory()
+    }
+
     override fun onDestroy() {
+        CrashLog.log("activity.destroy")
         devDiagnostics?.record("activity.destroy")
         devDiagnostics?.close()
         samplingDocuments.close()
@@ -446,6 +636,10 @@ class MainActivity : FlutterActivity() {
         }
         val appContext = applicationContext
         setProcessPhase("maia-queued")
+        CrashLog.log(
+            "predict selfElo=$selfElo opponentElo=$opponentElo includeValue=$includeValue " +
+                CrashLog.memoryLine(appContext),
+        )
         MaiaEngine.execute {
             try {
                 setProcessPhase("maia-input-tensors")
@@ -495,6 +689,8 @@ class MainActivity : FlutterActivity() {
                 }
             } catch (error: Throwable) {
                 setProcessPhase("maia-error")
+                CrashLog.log("inference-error ${error.javaClass.name}: ${error.message}")
+                CrashLog.log(error.stackTraceToString().take(4000))
                 runOnUiThread {
                     if (engineAttached) {
                         result.error("inference_failed", error.message, error.stackTraceToString())
