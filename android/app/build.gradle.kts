@@ -20,7 +20,10 @@ require(releaseSigningValues.all { it == null } || releaseSigningValues.all { it
         "MOBILE_MAIA_KEY_PASSWORD together."
 }
 
-val maiaRuntimeVersion = "1.24.3"
+// 1.25.1 includes the ARM32 misaligned-read fix in graph optimization
+// (microsoft/onnxruntime#27311, fixed by PR #27312). 1.24.x dies with
+// SIGBUS/BUS_ADRALN inside createSession on armeabi-v7a for some models.
+val maiaRuntimeVersion = "1.25.1"
 
 dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime-android:$maiaRuntimeVersion")
