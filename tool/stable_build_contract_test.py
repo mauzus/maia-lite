@@ -65,17 +65,25 @@ class StableBuildContractTest(unittest.TestCase):
         gradle = (REPO / 'android/app/build.gradle.kts').read_text()
         manifest = (REPO / 'android/app/src/main/AndroidManifest.xml').read_text()
         pubspec = (REPO / 'pubspec.yaml').read_text()
-        self.assertIn('applicationId = "com.dash1971.maia_lite_3m"', gradle)
-        self.assertIn('android:label="Maia Lite 3M"', manifest)
+        self.assertIn('applicationId = maiaVariant.applicationId', gradle)
+        self.assertIn('android:label="${maiaAppLabel}"', manifest)
         self.assertIn('android:icon="@mipmap/ic_launcher"', manifest)
         self.assertIn('signingConfig = signingConfigs.findByName("mobileMaiaRelease")', gradle)
         self.assertNotIn('signingConfigs.getByName("debug")', gradle)
         self.assertNotIn('productFlavors', gradle)
         self.assertNotIn('default-flavor:', pubspec)
+        # Every size variant carries its own applicationId and label.
+        for size, application_id, label in (
+            ('3m', 'com.dash1971.maia_lite_3m', 'Maia Lite 3M'),
+            ('5m', 'com.dash1971.maia_lite_5m', 'Maia Lite 5M'),
+            ('23m', 'com.dash1971.maia_lite_23m', 'Maia Lite 23M'),
+            ('79m', 'com.dash1971.maia_lite_79m', 'Maia Lite 79M'),
+        ):
+            self.assertIn(f'"{size}" to MaiaVariant("{application_id}", "{label}"', gradle)
         self.assertNotIn('maia3-5m.onnx', pubspec)
-        self.assertIn('    - assets/models/maia3-3m.onnx', pubspec)
-        self.assertIn('13038260L', gradle)
+        self.assertIn('    - assets/models/maia.onnx', pubspec)
         self.assertIn('7b97980186ec4f91034033551d5f21b0b474ec36da162f970627bb9766293e9d', gradle)
+        self.assertIn('3454b03ae78baa64a87b345fdb1a457265d912caec531039b074f07eda0d8010', gradle)
         version = next(line for line in pubspec.splitlines() if line.startswith('version: '))
         self.assertRegex(version, r'^version: \d+\.\d+\.\d+\+\d+$')
         self.assertGreaterEqual(int(version.rsplit('+', 1)[1]), 85)

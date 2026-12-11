@@ -25,6 +25,29 @@ require(releaseSigningValues.all { it == null } || releaseSigningValues.all { it
 // SIGBUS/BUS_ADRALN inside createSession on armeabi-v7a for some models.
 val maiaRuntimeVersion = "1.25.1"
 
+// Maia size variants: one APK per model size, selected with -PmaiaModelSize=<size>
+// (default 3m). The bundled asset is always assets/models/maia.onnx; the build
+// copies the chosen size's model there first (tool/build_maia_variant.py), and
+// verifyMaiaModel enforces the expected size + hash for the selected variant.
+val maiaModelSize = (findProperty("maiaModelSize")?.toString() ?: "3m").trim().lowercase()
+
+class MaiaVariant(
+    val applicationId: String,
+    val label: String,
+    val modelBytes: Long,
+    val modelSha256: String,
+)
+
+val maiaVariants = mapOf(
+    "3m" to MaiaVariant("com.dash1971.maia_lite_3m", "Maia Lite 3M", 13038260L, "7b97980186ec4f91034033551d5f21b0b474ec36da162f970627bb9766293e9d"),
+    "5m" to MaiaVariant("com.dash1971.maia_lite_5m", "Maia Lite 5M", 21346652L, "ddae2aa893b5ca7ec94d24178871f1c337d09fd72ff38abe8d76b8ecf08cb942"),
+    "23m" to MaiaVariant("com.dash1971.maia_lite_23m", "Maia Lite 23M", 92181609L, "c85615fbaf776c38756189b645a6608c15719cef5edcb365445b7e28caef03e8"),
+    "79m" to MaiaVariant("com.dash1971.maia_lite_79m", "Maia Lite 79M", 316034244L, "3454b03ae78baa64a87b345fdb1a457265d912caec531039b074f07eda0d8010"),
+)
+
+val maiaVariant = maiaVariants[maiaModelSize]
+    ?: error("Unknown maiaModelSize '$maiaModelSize'; expected one of ${maiaVariants.keys.sorted()}")
+
 dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime-android:$maiaRuntimeVersion")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
@@ -46,15 +69,16 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.dash1971.maia_lite_3m"
+        applicationId = maiaVariant.applicationId
         // Unflavored Stable keeps the canonical F-Droid build command.
         // The shared native transport gates experimental boards on this value.
         buildConfigField("String", "FLAVOR", "\"stable\"")
         buildConfigField("String", "MAIA_RUNTIME_VERSION", "\"$maiaRuntimeVersion\"")
-        buildConfigField("String", "MAIA_MODEL_ASSET", "\"flutter_assets/assets/models/maia3-3m.onnx\"")
-        buildConfigField("String", "MAIA_MODEL_FILE", "\"maia3-3m.onnx\"")
-        buildConfigField("long", "MAIA_MODEL_BYTES", "13038260L")
-        buildConfigField("String", "MAIA_MODEL_SHA256", "\"7b97980186ec4f91034033551d5f21b0b474ec36da162f970627bb9766293e9d\"")
+        buildConfigField("String", "MAIA_MODEL_ASSET", "\"flutter_assets/assets/models/maia.onnx\"")
+        buildConfigField("String", "MAIA_MODEL_FILE", "\"maia.onnx\"")
+        buildConfigField("long", "MAIA_MODEL_BYTES", "${maiaVariant.modelBytes}L")
+        buildConfigField("String", "MAIA_MODEL_SHA256", "\"${maiaVariant.modelSha256}\"")
+        manifestPlaceholders["maiaAppLabel"] = maiaVariant.label
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // Maia Lite 3M targets small/old phones (first target: Galaxy J7,
@@ -114,11 +138,14 @@ flutter {
 // Fail before Flutter copies assets: GitHub ZIP downloads and incomplete LFS
 // clones otherwise produce an installable APK with a tiny text pointer as Maia.
 val verifyMaiaModel by tasks.registering {
-    val model = rootProject.file("../assets/models/maia3-3m.onnx")
+    val model = rootProject.file("../assets/models/maia.onnx")
+    val expectedBytes = maiaVariant.modelBytes
+    val expectedSha256 = maiaVariant.modelSha256
     inputs.file(model)
     doLast {
-        require(model.isFile && model.length() == 13_038_260L) {
-            "Maia model missing or wrong size. Re-run tool/export_maia3_onnx.py."
+        require(model.isFile && model.length() == expectedBytes) {
+            "Maia model missing or wrong size for variant '$maiaModelSize'. " +
+                "Copy assets/models/maia3-$maiaModelSize.onnx to assets/models/maia.onnx first."
         }
         val digest = MessageDigest.getInstance("SHA-256")
         model.inputStream().buffered().use { stream ->
@@ -130,8 +157,8 @@ val verifyMaiaModel by tasks.registering {
             }
         }
         val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
-        require(sha256 == "7b97980186ec4f91034033551d5f21b0b474ec36da162f970627bb9766293e9d") {
-            "Maia model SHA-256 mismatch. Re-run tool/export_maia3_onnx.py."
+        require(sha256 == expectedSha256) {
+            "Maia model SHA-256 mismatch for variant '$maiaModelSize'. Re-export the model."
         }
     }
 }

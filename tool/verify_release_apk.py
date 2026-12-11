@@ -8,11 +8,11 @@ import zipfile
 from check_board_style_assets import check as check_board_style_assets
 from release_common import (apk_identity, digest, file_digest, require, run,
                             sdk_arguments, sdk_tools, write_report)
-from verify_model import MODEL_SHA256, MODEL_SIZE
+from verify_model import MODEL_SIZES
 from verify_native_build_ids import verify as verify_native_build_ids
 
 REPO = Path(__file__).resolve().parents[1]
-MODEL_ENTRY = 'assets/flutter_assets/assets/models/maia3-3m.onnx'
+MODEL_ENTRY = 'assets/flutter_assets/assets/models/maia.onnx'
 ABI_ELF = {
     'armeabi-v7a': (1, 40),
     'arm64-v8a': (2, 183),
@@ -105,10 +105,11 @@ def verify(args):
         require(not any(name.lower().endswith(('.keystore', '.jks', '.p12', '.pfx', '.pgn')) or
                         'variation_oracle' in name or '/test/fixtures/' in name for name in names),
                 'APK contains a key or test fixture.')
-        require(apk.getinfo(MODEL_ENTRY).file_size == MODEL_SIZE, 'Wrong bundled model size.')
+        expected_size, expected_sha = MODEL_SIZES[args.size]
+        require(apk.getinfo(MODEL_ENTRY).file_size == expected_size, 'Wrong bundled model size.')
         with apk.open(MODEL_ENTRY) as model:
             report['model_sha256'] = digest(model)
-        require(report['model_sha256'] == MODEL_SHA256, 'Bundled model hash mismatch.')
+        require(report['model_sha256'] == expected_sha, 'Bundled model hash mismatch.')
         libraries = {}
         observed_abis = set()
         for name in names:
@@ -152,6 +153,8 @@ def main():
     sdk_arguments(parser)
     parser.add_argument('--version-name')
     parser.add_argument('--version-code', type=int)
+    parser.add_argument('--size', choices=sorted(MODEL_SIZES), default='3m',
+                        help='Bundled model size variant (default 3m).')
     parser.add_argument('--allow-abi', action='append', choices=sorted(ABI_ELF),
                         default=[], help='Expected native ABI; repeat for universal APKs.')
     parser.add_argument('--require-signature', action='store_true')

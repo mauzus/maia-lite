@@ -87,7 +87,7 @@ flutter:
     - THIRD_PARTY_NOTICES.md
     - lib/src/lichess/LICENSE
     - third_party/chessground/notices/
-    - assets/models/maia3-3m.onnx
+    - assets/models/maia.onnx
     - assets/classifiers/mute-exchange-model.json
     - assets/openings/lichess_openings.tsv
     - assets/openings/LICHESS_OPENINGS_CC0.txt

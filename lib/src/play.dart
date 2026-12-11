@@ -955,7 +955,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     await showDialog<void>(
       context: context,
       builder: (context) => AboutDialog(
-        applicationName: 'Maia Lite 3M',
+        applicationName: maiaAppName,
         applicationVersion: version ?? l10n(context).unknownVersion,
         children: [
           Text(l10n(context).aboutPoweredBy),
@@ -2517,7 +2517,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
             ? (_drill?.config?.kind.label(l10n(context)) ?? '')
             : showingSettings
             ? l10n(context).settings
-            : 'Maia Lite 3M',
+            : maiaAppName,
       ),
       actions: [
         if (!_controller._started && !showingSettings)
