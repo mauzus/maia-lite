@@ -72,3 +72,6 @@ mobile_maia_android_signing_password
 /.tools/
 /scratch/
 /assets/models/*.onnx.local/
+
+# Local working notes for the agent/user loop (never commit)
+/HANDOFF.md
