@@ -556,14 +556,16 @@ class MainActivity : FlutterActivity() {
                 "model=${BuildConfig.MAIA_MODEL_FILE} bytes=${BuildConfig.MAIA_MODEL_BYTES} " +
                 CrashLog.memoryLine(this),
         )
-        Thread(
-            {
-                logPreviousCrashes()
-                logCatSnapshot()
-            },
-            "crash-log-snapshot",
-        ).apply { isDaemon = true }.start()
-        startHeapSampler()
+        if (CrashLog.LOGGING_ENABLED) {
+            Thread(
+                {
+                    logPreviousCrashes()
+                    logCatSnapshot()
+                },
+                "crash-log-snapshot",
+            ).apply { isDaemon = true }.start()
+            startHeapSampler()
+        }
         restoredSamplingDocument = savedInstanceState?.getString("samplingDocumentSnapshot")
         super.onCreate(savedInstanceState)
         boardScanWorker // Initialize cleanup of abandoned private scanner files.
