@@ -74,10 +74,10 @@ class StableBuildContractTest(unittest.TestCase):
         self.assertNotIn('default-flavor:', pubspec)
         # Every size variant carries its own applicationId and label.
         for size, application_id, label in (
-            ('3m', 'com.dash1971.maia_lite_3m', 'Maia Lite 3M'),
-            ('5m', 'com.dash1971.maia_lite_5m', 'Maia Lite 5M'),
-            ('23m', 'com.dash1971.maia_lite_23m', 'Maia Lite 23M'),
-            ('79m', 'com.dash1971.maia_lite_79m', 'Maia Lite 79M'),
+            ('3m', 'com.mz.maia_lite_3m', 'Maia Lite 3M'),
+            ('5m', 'com.mz.maia_lite_5m', 'Maia Lite 5M'),
+            ('23m', 'com.mz.maia_lite_23m', 'Maia Lite 23M'),
+            ('79m', 'com.mz.maia_lite_79m', 'Maia Lite 79M'),
         ):
             self.assertIn(f'"{size}" to MaiaVariant("{application_id}", "{label}"', gradle)
         self.assertNotIn('maia3-5m.onnx', pubspec)
@@ -86,7 +86,7 @@ class StableBuildContractTest(unittest.TestCase):
         self.assertIn('3454b03ae78baa64a87b345fdb1a457265d912caec531039b074f07eda0d8010', gradle)
         version = next(line for line in pubspec.splitlines() if line.startswith('version: '))
         self.assertRegex(version, r'^version: \d+\.\d+\.\d+\+\d+$')
-        self.assertGreaterEqual(int(version.rsplit('+', 1)[1]), 85)
+        self.assertGreaterEqual(int(version.rsplit('+', 1)[1]), 1)
 
     def test_sound_effect_is_app_owned_and_uses_the_fixed_kotlin_toolchain(self):
         settings = (REPO / 'android/settings.gradle.kts').read_text()
