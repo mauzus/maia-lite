@@ -79,4 +79,4 @@ def write_report(path, report):
 def sdk_arguments(parser):
     parser.add_argument('--sdk-root', type=Path, help='Defaults to ANDROID_HOME / ANDROID_SDK_ROOT.')
     parser.add_argument('--build-tools-version', default='36.0.0')
-    parser.add_argument('--package', default='com.dash1971.maia_lite_3m')
+    parser.add_argument('--package', default='com.mz.maia_lite_3m')

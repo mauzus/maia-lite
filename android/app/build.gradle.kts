@@ -39,10 +39,10 @@ class MaiaVariant(
 )
 
 val maiaVariants = mapOf(
-    "3m" to MaiaVariant("com.dash1971.maia_lite_3m", "Maia Lite 3M", 13038260L, "7b97980186ec4f91034033551d5f21b0b474ec36da162f970627bb9766293e9d"),
-    "5m" to MaiaVariant("com.dash1971.maia_lite_5m", "Maia Lite 5M", 21346652L, "ddae2aa893b5ca7ec94d24178871f1c337d09fd72ff38abe8d76b8ecf08cb942"),
-    "23m" to MaiaVariant("com.dash1971.maia_lite_23m", "Maia Lite 23M", 92181609L, "c85615fbaf776c38756189b645a6608c15719cef5edcb365445b7e28caef03e8"),
-    "79m" to MaiaVariant("com.dash1971.maia_lite_79m", "Maia Lite 79M", 316034244L, "3454b03ae78baa64a87b345fdb1a457265d912caec531039b074f07eda0d8010"),
+    "3m" to MaiaVariant("com.mz.maia_lite_3m", "Maia Lite 3M", 13038260L, "7b97980186ec4f91034033551d5f21b0b474ec36da162f970627bb9766293e9d"),
+    "5m" to MaiaVariant("com.mz.maia_lite_5m", "Maia Lite 5M", 21346652L, "ddae2aa893b5ca7ec94d24178871f1c337d09fd72ff38abe8d76b8ecf08cb942"),
+    "23m" to MaiaVariant("com.mz.maia_lite_23m", "Maia Lite 23M", 92181609L, "c85615fbaf776c38756189b645a6608c15719cef5edcb365445b7e28caef03e8"),
+    "79m" to MaiaVariant("com.mz.maia_lite_79m", "Maia Lite 79M", 316034244L, "3454b03ae78baa64a87b345fdb1a457265d912caec531039b074f07eda0d8010"),
 )
 
 val maiaVariant = maiaVariants[maiaModelSize]

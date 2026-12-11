@@ -67,7 +67,7 @@ that was byte-for-byte identical to the bundled ONNX file.
 
 The Maia Lite fork builds one app per model size — "Maia Lite 3M",
 "Maia Lite 5M", "Maia Lite 23M" and "Maia Lite 79M" — each with its own
-applicationId (`com.dash1971.maia_lite_<size>`) and launcher label. Every
+applicationId (`com.mz.maia_lite_<size>`) and launcher label. Every
 variant converts a released Maia-3 checkpoint with the same exporter and stays
 under Maia-3's AGPL-3.0 license. The bundled asset is always
 `assets/models/maia.onnx`; `tool/build_maia_variant.py` copies the selected
