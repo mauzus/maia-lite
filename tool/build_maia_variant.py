@@ -94,6 +94,22 @@ def build_variant(size: str, env: dict[str, str]) -> None:
         for block in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(block)
     print(f"Built {target}: {target.stat().st_size} bytes, SHA-256 {digest.hexdigest()}", flush=True)
+    # Per-ABI extras: one smaller APK per architecture.
+    run(
+        [
+            str(FLUTTER), "build", "apk", "--release", "--no-pub", "--split-per-abi",
+            f"-PmaiaModelSize={size}", f"--dart-define=MAIA_VARIANT={size}",
+        ],
+        env,
+    )
+    split_dir = ROOT / "build" / "app" / "outputs" / "flutter-apk"
+    for abi in ("armeabi-v7a", "arm64-v8a", "x86_64"):
+        split_apk = split_dir / f"app-{abi}-release.apk"
+        if not split_apk.is_file():
+            sys.exit(f"Missing split APK {split_apk.name}")
+        split_target = OUTPUT_DIR / f"maia-lite-{size}-{abi}.apk"
+        shutil.copyfile(split_apk, split_target)
+        print(f"Built {split_target}: {split_target.stat().st_size} bytes", flush=True)
 
 
 def main() -> None:
