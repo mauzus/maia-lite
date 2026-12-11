@@ -18,6 +18,11 @@ import java.util.Locale
  * Logging must never throw into the app.
  */
 internal object CrashLog {
+    /** Master switch for on-device crash logging. While false the app writes
+     *  nothing to disk — older phones shouldn't be written to without a real
+     *  need. Set to true and rebuild when a field issue needs the evidence. */
+    const val LOGGING_ENABLED = false
+
     private const val TAG = "CrashLog"
     private const val FILE_NAME = "maia_crash.log"
     private const val MAX_BYTES = 512 * 1024
@@ -27,6 +32,7 @@ internal object CrashLog {
     private var file: File? = null
 
     fun init(context: Context) {
+        if (!LOGGING_ENABLED) return
         synchronized(this) {
             if (file != null) return
             appContext = context.applicationContext
@@ -57,6 +63,7 @@ internal object CrashLog {
 
     @Synchronized
     fun log(event: String) {
+        if (!LOGGING_ENABLED) return
         val target = file ?: return
         try {
             FileOutputStream(target, true).use { output ->
@@ -75,17 +82,20 @@ internal object CrashLog {
         }
     }
 
-    fun memoryLine(context: Context): String = try {
-        val activityManager =
-            context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        val memory = ActivityManager.MemoryInfo().also(activityManager::getMemoryInfo)
-        val runtime = Runtime.getRuntime()
-        "ramTotalMiB=${memory.totalMem / 1048576} " +
-            "ramAvailMiB=${memory.availMem / 1048576} " +
-            "lowRam=${activityManager.isLowRamDevice} " +
-            "heapMaxMiB=${runtime.maxMemory() / 1048576} " +
-            "heapFreeMiB=${runtime.freeMemory() / 1048576}"
-    } catch (error: Throwable) {
-        "memory-unavailable:${error.javaClass.simpleName}"
+    fun memoryLine(context: Context): String {
+        if (!LOGGING_ENABLED) return ""
+        return try {
+            val activityManager =
+                context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val memory = ActivityManager.MemoryInfo().also(activityManager::getMemoryInfo)
+            val runtime = Runtime.getRuntime()
+            "ramTotalMiB=${memory.totalMem / 1048576} " +
+                "ramAvailMiB=${memory.availMem / 1048576} " +
+                "lowRam=${activityManager.isLowRamDevice} " +
+                "heapMaxMiB=${runtime.maxMemory() / 1048576} " +
+                "heapFreeMiB=${runtime.freeMemory() / 1048576}"
+        } catch (error: Throwable) {
+            "memory-unavailable:${error.javaClass.simpleName}"
+        }
     }
 }
