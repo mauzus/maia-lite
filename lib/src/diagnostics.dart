@@ -27,6 +27,13 @@ class AppDiagnostics {
 
   static Future<void> _append(String entry) async {
     _writeQueue = _writeQueue.then((_) => _writeEntry(entry));
+    // Mirror every entry to the on-device crash log file so diagnostics
+    // survive a process-killing native crash, where preferences may not.
+    unawaited(
+      maiaEngineChannel
+          .invokeMethod<void>('crashLog', {'entry': entry})
+          .catchError((Object _) {}),
+    );
     await _writeQueue;
   }
 
