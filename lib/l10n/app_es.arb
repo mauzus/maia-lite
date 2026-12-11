@@ -254,7 +254,7 @@
   "analysisRatingValue": "Elo de Maia para analizar: {rating}",
   "secondAnalysisRatingValue": "Elo del segundo Maia: {rating}",
   "premovesList": "Movimientos anticipados: {moves}",
-  "maiaOpponentRating": "Maia3 {rating} Elo",
+  "maiaOpponentRating": "Maia3 ({rating})",
   "analysisQualityDetails": "Profundidad {depth} · hasta {seconds, plural, one{{seconds} segundo} other{{seconds} segundos}} por posición y hasta {extraSeconds, plural, one{{extraSeconds} segundo adicional} other{{extraSeconds} segundos adicionales}} para comprobar jugadas destacadas.",
   "chessnutBattery": "{percent}%{charging, select, yes{ ⚡} other{}}",
   "chessnutBluetoothUnavailable": "Bluetooth no está disponible en este dispositivo.",
@@ -544,5 +544,8 @@
   "continuePlaying": "Seguir jugando",
   "clearAnalysisConfirmation": "¿Borrar todos los movimientos y variantes?",
   "aboutLichessCredits": "Incluye código adaptado de Lichess Mobile para el foco de la pantalla, los relojes y el árbol de jugadas (GPL-3.0).",
-  "aboutScannerCredits": "El reconocimiento de tableros sin conexión usa código y modelos de Open Board Scanner (AGPL-3.0-only). La información sobre los modelos y los datos de entrenamiento está en Ver licencias."
+  "aboutScannerCredits": "El reconocimiento de tableros sin conexión usa código y modelos de Open Board Scanner (AGPL-3.0-only). La información sobre los modelos y los datos de entrenamiento está en Ver licencias.",
+  "autoElo": "Elo automático",
+  "autoEloDescription": "Maia juega con un rating aleatorio de los dos intervalos de 100 puntos alrededor de tu rating, y tu rating se actualiza después de cada partida.",
+  "playerRatingLine": "Tu Elo: {rating}"
 }

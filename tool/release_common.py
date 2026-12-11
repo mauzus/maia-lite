@@ -12,8 +12,22 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def _resolve_tool(path: Path) -> Path:
+    # Windows SDK tools carry .exe/.bat extensions; CreateProcess needs the
+    # real file name. Linux keeps the bare name.
+    if os.name == 'nt' and not path.is_file():
+        for suffix in ('.exe', '.bat'):
+            candidate = path.with_name(path.name + suffix)
+            if candidate.is_file():
+                return candidate
+    return path
+
+
 def run(*args, timeout=120):
-    result = subprocess.run([str(arg) for arg in args], stdout=subprocess.PIPE,
+    command = list(args)
+    if isinstance(command[0], Path):
+        command[0] = _resolve_tool(command[0])
+    result = subprocess.run([str(arg) for arg in command], stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, timeout=timeout, check=False)
     if result.returncode:
         raise RuntimeError(f'{Path(str(args[0])).name} failed ({result.returncode}): '
@@ -39,7 +53,8 @@ def sdk_tools(sdk_root, version):
     require(root, 'Set ANDROID_HOME or pass --sdk-root.')
     tools = Path(root) / 'build-tools' / version
     for name in ('aapt2', 'apksigner', 'zipalign'):
-        require((tools / name).is_file(), f'Missing {tools / name}; install Android build-tools {version}.')
+        require(_resolve_tool(tools / name).is_file(),
+                f'Missing {tools / name}; install Android build-tools {version}.')
     return Path(root), tools
 
 
@@ -64,4 +79,4 @@ def write_report(path, report):
 def sdk_arguments(parser):
     parser.add_argument('--sdk-root', type=Path, help='Defaults to ANDROID_HOME / ANDROID_SDK_ROOT.')
     parser.add_argument('--build-tools-version', default='36.0.0')
-    parser.add_argument('--package', default='com.dash1971.maia_chess')
+    parser.add_argument('--package', default='com.dash1971.maia_lite_3m')

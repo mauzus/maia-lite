@@ -1213,7 +1213,7 @@
       }
     }
   },
-  "maiaOpponentRating": "Maia3 {rating}elo",
+  "maiaOpponentRating": "Maia3 ({rating})",
   "@maiaOpponentRating": {
     "description": "Localized play label with numeric display values or canonical chess moves.",
     "placeholders": {
@@ -2529,5 +2529,23 @@
   },
   "@aboutScannerCredits": {
     "description": "About attribution for an incorporated open-source project; app-specific, with no direct Lichess equivalent. Project names and SPDX license identifiers remain unchanged. The existing View licenses action includes offline model/training disclosures."
+  },
+  "autoElo": "Rated",
+  "@autoElo": {
+    "description": "Maia Lite 3M play setting: automatically track the player's own Elo rating against Maia. App-specific feature with no direct Lichess equivalent; 'Elo' stays canonical."
+  },
+  "autoEloDescription": "Rated play: your rating updates after each game and Maia matches a nearby rating. You can edit your rating anytime; takebacks are disabled in rated games.",
+  "@autoEloDescription": {
+    "description": "Maia Lite 3M Auto Elo explainer shown while the setting is off. App-specific feature with no direct Lichess equivalent."
+  },
+  "playerRatingLine": "Your rating: {rating}",
+  "@playerRatingLine": {
+    "description": "Maia Lite 3M: the player's persisted Elo rating, formatted for the current locale. App-specific feature with no direct Lichess equivalent.",
+    "placeholders": {
+      "rating": {
+        "type": "String",
+        "example": "1200"
+      }
+    }
   }
 }

@@ -1641,7 +1641,7 @@ abstract class AppLocalizations {
   /// Localized play label with numeric display values or canonical chess moves.
   ///
   /// In en, this message translates to:
-  /// **'Maia3 {rating}elo'**
+  /// **'Maia3 ({rating})'**
   String maiaOpponentRating(String rating);
 
   /// Localized play label with numeric display values or canonical chess moves.
@@ -3383,6 +3383,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline board recognition uses Open Board Scanner code and models (AGPL-3.0-only). Model and training-source disclosures are in View licenses.'**
   String get aboutScannerCredits;
+
+  /// Maia Lite 3M play setting: automatically track the player's own Elo rating against Maia. App-specific feature with no direct Lichess equivalent; 'Elo' stays canonical.
+  ///
+  /// In en, this message translates to:
+  /// **'Rated'**
+  String get autoElo;
+
+  /// Maia Lite 3M Auto Elo explainer shown while the setting is off. App-specific feature with no direct Lichess equivalent.
+  ///
+  /// In en, this message translates to:
+  /// **'Rated play: your rating updates after each game and Maia matches a nearby rating. You can edit your rating anytime; takebacks are disabled in rated games.'**
+  String get autoEloDescription;
+
+  /// Maia Lite 3M: the player's persisted Elo rating, formatted for the current locale. App-specific feature with no direct Lichess equivalent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating: {rating}'**
+  String playerRatingLine(String rating);
 }
 
 class _AppLocalizationsDelegate

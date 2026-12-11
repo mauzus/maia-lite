@@ -67,3 +67,8 @@ mobile_maia_android_signing_password
 # Explicit developer-only raw board captures (never commit)
 /tool/board_capture/captures/
 /tool/board_capture/.venv/
+
+# Mobile Maia Lite local toolchain, scratch space and downloaded models
+/.tools/
+/scratch/
+/assets/models/*.onnx.local/

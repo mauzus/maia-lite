@@ -307,7 +307,7 @@ void main() {
     );
     await tester.tapAndSettle(find.text('Play'));
     expect((await loadActiveSession())?['elo'], 600);
-    expect((await loadActiveSession())?['pgn'], contains('Maia-3 79M (600)'));
+    expect((await loadActiveSession())?['pgn'], contains('Maia-3 3M (600)'));
     expect(tester.takeException(), isNull);
   });
 }

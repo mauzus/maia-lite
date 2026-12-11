@@ -12,7 +12,7 @@ from verify_model import MODEL_SHA256, MODEL_SIZE
 from verify_native_build_ids import verify as verify_native_build_ids
 
 REPO = Path(__file__).resolve().parents[1]
-MODEL_ENTRY = 'assets/flutter_assets/assets/models/maia3-79m.onnx'
+MODEL_ENTRY = 'assets/flutter_assets/assets/models/maia3-3m.onnx'
 ABI_ELF = {
     'armeabi-v7a': (1, 40),
     'arm64-v8a': (2, 183),

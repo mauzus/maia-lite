@@ -254,7 +254,7 @@
   "analysisRatingValue": "Maia 분석 레이팅: {rating}",
   "secondAnalysisRatingValue": "두 번째 Maia 분석 레이팅: {rating}",
   "premovesList": "미리두기: {moves}",
-  "maiaOpponentRating": "Maia3 {rating} Elo",
+  "maiaOpponentRating": "Maia3 ({rating})",
   "analysisQualityDetails": "깊이 {depth} · 포지션당 최대 {seconds}초, 눈에 띄는 수 확인에 추가로 최대 {extraSeconds}초.",
   "chessnutBattery": "{percent}%{charging, select, yes{ ⚡} other{}}",
   "chessnutBluetoothUnavailable": "이 기기에서 Bluetooth를 사용할 수 없습니다.",
@@ -544,5 +544,8 @@
   "continuePlaying": "계속 플레이",
   "clearAnalysisConfirmation": "모든 수와 변화 수순을 지울까요?",
   "aboutLichessCredits": "화면 포커스 처리, 체스 시계 및 기보 트리에 Lichess Mobile의 코드를 수정하여 사용합니다(GPL-3.0).",
-  "aboutScannerCredits": "오프라인 체스판 인식은 Open Board Scanner의 코드와 모델을 사용합니다(AGPL-3.0-only). 모델 및 학습 데이터 출처는 라이선스 보기에서 확인할 수 있습니다."
+  "aboutScannerCredits": "오프라인 체스판 인식은 Open Board Scanner의 코드와 모델을 사용합니다(AGPL-3.0-only). 모델 및 학습 데이터 출처는 라이선스 보기에서 확인할 수 있습니다.",
+  "autoElo": "자동 Elo",
+  "autoEloDescription": "Maia는 내 레이팅을 중심으로 한 두 개의 100점 구간 중 무작위 레이팅으로 경기하며, 게임마다 내 레이팅이 갱신됩니다.",
+  "playerRatingLine": "내 레이팅: {rating}"
 }

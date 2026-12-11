@@ -254,7 +254,7 @@
   "analysisRatingValue": "解析用Maiaのレーティング：{rating}",
   "secondAnalysisRatingValue": "2つ目の解析用Maiaのレーティング：{rating}",
   "premovesList": "プリムーブ：{moves}",
-  "maiaOpponentRating": "Maia3 {rating} Elo",
+  "maiaOpponentRating": "Maia3 ({rating})",
   "analysisQualityDetails": "深さ{depth}・1局面あたり最大{seconds}秒、注目すべき手の確認にさらに最大{extraSeconds}秒。",
   "chessnutBattery": "{percent}%{charging, select, yes{ ⚡} other{}}",
   "chessnutBluetoothUnavailable": "この端末ではBluetoothを利用できません。",
@@ -544,5 +544,8 @@
   "continuePlaying": "対局を続ける",
   "clearAnalysisConfirmation": "すべての指し手と変化を削除しますか？",
   "aboutLichessCredits": "画面のフォーカス処理、時計、棋譜ツリーに Lichess Mobile のコードを改変して使用しています（GPL-3.0）。",
-  "aboutScannerCredits": "オフラインの盤面認識には Open Board Scanner のコードとモデルを使用しています（AGPL-3.0-only）。モデルと学習データの出典は「ライセンスを表示」で確認できます。"
+  "aboutScannerCredits": "オフラインの盤面認識には Open Board Scanner のコードとモデルを使用しています（AGPL-3.0-only）。モデルと学習データの出典は「ライセンスを表示」で確認できます。",
+  "autoElo": "自動 Elo",
+  "autoEloDescription": "Maiaは、あなたのレーティングの両側にある2つの100点刻みの範囲からランダムなレーティングで対局し、ゲームごとにあなたのレーティングが更新されます。",
+  "playerRatingLine": "あなたのレーティング: {rating}"
 }

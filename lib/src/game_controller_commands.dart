@@ -451,8 +451,8 @@ extension GameControllerCommands on GameController {
             'Site': 'Mobile Maia',
             'Date': dateTag,
             'Round': '-',
-            'White': playerIsWhite ? 'Player' : 'Maia-3 79M ($elo)',
-            'Black': playerIsWhite ? 'Maia-3 79M ($elo)' : 'Player',
+            'White': playerIsWhite ? 'Player' : 'Maia-3 3M ($elo)',
+            'Black': playerIsWhite ? 'Maia-3 3M ($elo)' : 'Player',
             'Result': '*',
             if (!resetChessnutBoard &&
                 startingFen != null &&

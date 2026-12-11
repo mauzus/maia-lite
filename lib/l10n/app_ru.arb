@@ -254,7 +254,7 @@
   "analysisRatingValue": "Рейтинг Maia для анализа: {rating}",
   "secondAnalysisRatingValue": "Второй рейтинг Maia для анализа: {rating}",
   "premovesList": "Предварительные ходы: {moves}",
-  "maiaOpponentRating": "Maia3 {rating}elo",
+  "maiaOpponentRating": "Maia3 ({rating})",
   "analysisQualityDetails": "Глубина {depth} · до {seconds} с на позицию и ещё до {extraSeconds} с на проверку выдающихся ходов.",
   "chessnutBattery": "{percent}%{charging, select, yes{ ⚡} other{}}",
   "chessnutBluetoothUnavailable": "Bluetooth недоступен на этом устройстве.",
@@ -544,5 +544,8 @@
   "continuePlaying": "Продолжить игру",
   "clearAnalysisConfirmation": "Удалить все ходы и варианты?",
   "aboutLichessCredits": "Используется адаптированный код Lichess Mobile для фокуса экрана, шахматных часов и дерева ходов (GPL-3.0).",
-  "aboutScannerCredits": "Распознавание доски без интернета использует код и модели Open Board Scanner (AGPL-3.0-only). Сведения о моделях и источниках обучающих данных доступны в разделе «Лицензии»."
+  "aboutScannerCredits": "Распознавание доски без интернета использует код и модели Open Board Scanner (AGPL-3.0-only). Сведения о моделях и источниках обучающих данных доступны в разделе «Лицензии».",
+  "autoElo": "Автоматическое Elo",
+  "autoEloDescription": "Mia играет со случайным рейтингом из двух 100-балльных диапазонов вокруг вашего рейтинга, а ваш рейтинг обновляется после каждой партии.",
+  "playerRatingLine": "Ваш рейтинг: {rating}"
 }

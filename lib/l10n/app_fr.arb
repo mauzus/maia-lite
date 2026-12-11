@@ -254,7 +254,7 @@
   "analysisRatingValue": "Classement de Maia pour l’analyse : {rating}",
   "secondAnalysisRatingValue": "Classement du second Maia pour l’analyse : {rating}",
   "premovesList": "Pré-coups : {moves}",
-  "maiaOpponentRating": "Maia3 {rating}elo",
+  "maiaOpponentRating": "Maia3 ({rating})",
   "analysisQualityDetails": "Profondeur {depth} · jusqu’à {seconds} s par position, plus jusqu’à {extraSeconds} s pour vérifier les coups remarquables.",
   "chessnutBattery": "{percent} %{charging, select, yes{ ⚡} other{}}",
   "chessnutBluetoothUnavailable": "Le Bluetooth n’est pas disponible sur cet appareil.",
@@ -544,5 +544,8 @@
   "continuePlaying": "Continuer à jouer",
   "clearAnalysisConfirmation": "Effacer tous les coups et toutes les variantes ?",
   "aboutLichessCredits": "Contient du code adapté de Lichess Mobile pour le focus de l’écran, les pendules et l’arbre des coups (GPL-3.0).",
-  "aboutScannerCredits": "La reconnaissance hors ligne utilise le code et les modèles d’Open Board Scanner (AGPL-3.0-only). Les informations sur les modèles et les sources d’entraînement figurent dans Afficher les licences."
+  "aboutScannerCredits": "La reconnaissance hors ligne utilise le code et les modèles d’Open Board Scanner (AGPL-3.0-only). Les informations sur les modèles et les sources d’entraînement figurent dans Afficher les licences.",
+  "autoElo": "Elo automatique",
+  "autoEloDescription": "Maia joue avec un Elo aléatoire parmi les deux tranches de 100 points autour de ton Elo, et ton Elo est mis à jour après chaque partie.",
+  "playerRatingLine": "Ton Elo : {rating}"
 }

@@ -967,7 +967,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String maiaOpponentRating(String rating) {
-    return 'Maia3 ${rating}elo';
+    return 'Maia3 ($rating)';
   }
 
   @override
@@ -2031,4 +2031,16 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get aboutScannerCredits =>
       'Распознавание доски без интернета использует код и модели Open Board Scanner (AGPL-3.0-only). Сведения о моделях и источниках обучающих данных доступны в разделе «Лицензии».';
+
+  @override
+  String get autoElo => 'Автоматическое Elo';
+
+  @override
+  String get autoEloDescription =>
+      'Mia играет со случайным рейтингом из двух 100-балльных диапазонов вокруг вашего рейтинга, а ваш рейтинг обновляется после каждой партии.';
+
+  @override
+  String playerRatingLine(String rating) {
+    return 'Ваш рейтинг: $rating';
+  }
 }
