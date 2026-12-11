@@ -866,7 +866,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String maiaOpponentRating(String rating) {
-    return 'Maia3 $rating Elo';
+    return 'Maia3 ($rating)';
   }
 
   @override
@@ -1853,4 +1853,16 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get aboutScannerCredits =>
       '오프라인 체스판 인식은 Open Board Scanner의 코드와 모델을 사용합니다(AGPL-3.0-only). 모델 및 학습 데이터 출처는 라이선스 보기에서 확인할 수 있습니다.';
+
+  @override
+  String get autoElo => '자동 Elo';
+
+  @override
+  String get autoEloDescription =>
+      'Maia는 내 레이팅을 중심으로 한 두 개의 100점 구간 중 무작위 레이팅으로 경기하며, 게임마다 내 레이팅이 갱신됩니다.';
+
+  @override
+  String playerRatingLine(String rating) {
+    return '내 레이팅: $rating';
+  }
 }

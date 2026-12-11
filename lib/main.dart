@@ -100,6 +100,7 @@ part 'src/review.dart';
 part 'src/review_widgets.dart';
 part 'src/stockfish.dart';
 part 'src/maia.dart';
+part 'src/player_elo.dart';
 part 'src/maia_score.dart';
 part 'src/maia_play_settings.dart';
 part 'src/sampling_help.dart';
@@ -319,7 +320,7 @@ class _MaiaChessAppState extends State<MaiaChessApp>
         child: AppAppearanceSettings(
           controller: _appearance,
           child: MaterialApp(
-            title: 'Mobile Maia',
+            title: 'Maia Lite 3M',
             locale: _language.selectedCode == null
                 ? null
                 : Locale(_language.selectedCode!),

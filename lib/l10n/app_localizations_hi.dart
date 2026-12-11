@@ -945,7 +945,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String maiaOpponentRating(String rating) {
-    return 'Maia3 ${rating}elo';
+    return 'Maia3 ($rating)';
   }
 
   @override
@@ -1999,4 +1999,16 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get aboutScannerCredits =>
       'ऑफ़लाइन बिसात पहचान में Open Board Scanner का कोड और मॉडल उपयोग होते हैं (AGPL-3.0-only)। मॉडल और प्रशिक्षण डेटा के स्रोतों की जानकारी लाइसेंस देखें में उपलब्ध है।';
+
+  @override
+  String get autoElo => 'ऑटो Elo';
+
+  @override
+  String get autoEloDescription =>
+      'Mia आपके रेटिंग के आस-पास के दो 100-अंक दायरों में से एक यादृच्छिक रेटिंग के साथ खेलता है, और हर खेल के बाद आपका रेटिंग अपडेट होता है।';
+
+  @override
+  String playerRatingLine(String rating) {
+    return 'आपकी रेटिंग: $rating';
+  }
 }

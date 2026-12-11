@@ -931,7 +931,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String maiaOpponentRating(String rating) {
-    return 'Maia3 ${rating}elo';
+    return 'Maia3 ($rating)';
   }
 
   @override
@@ -1993,4 +1993,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aboutScannerCredits =>
       'Offline board recognition uses Open Board Scanner code and models (AGPL-3.0-only). Model and training-source disclosures are in View licenses.';
+
+  @override
+  String get autoElo => 'Rated';
+
+  @override
+  String get autoEloDescription =>
+      'Rated play: your rating updates after each game and Maia matches a nearby rating. You can edit your rating anytime; takebacks are disabled in rated games.';
+
+  @override
+  String playerRatingLine(String rating) {
+    return 'Your rating: $rating';
+  }
 }

@@ -254,7 +254,7 @@
   "analysisRatingValue": "Maia 分析等级分：{rating}",
   "secondAnalysisRatingValue": "第二个 Maia 的分析等级分：{rating}",
   "premovesList": "预走棋：{moves}",
-  "maiaOpponentRating": "Maia3 {rating} Elo",
+  "maiaOpponentRating": "Maia3 ({rating})",
   "analysisQualityDetails": "搜索深度 {depth} · 每个局面最多分析 {seconds} 秒，另用最多 {extraSeconds} 秒复核出色着法。",
   "chessnutBattery": "{percent}%{charging, select, yes{ ⚡} other{}}",
   "chessnutBluetoothUnavailable": "此设备无法使用蓝牙。",
@@ -544,5 +544,8 @@
   "continuePlaying": "继续对局",
   "clearAnalysisConfirmation": "清除所有着法和变着？",
   "aboutLichessCredits": "界面焦点处理、棋钟和棋谱树使用了改编自 Lichess Mobile 的代码（GPL-3.0）。",
-  "aboutScannerCredits": "离线棋盘识别使用 Open Board Scanner 的代码和模型（AGPL-3.0-only）。模型和训练数据来源说明见“查看许可”。"
+  "aboutScannerCredits": "离线棋盘识别使用 Open Board Scanner 的代码和模型（AGPL-3.0-only）。模型和训练数据来源说明见“查看许可”。",
+  "autoElo": "自动 Elo",
+  "autoEloDescription": "Maia 会以你等级分两侧的两个 100 分档位中随机一档应战，每局结束后你的等级分会随之更新。",
+  "playerRatingLine": "你的等级分: {rating}"
 }

@@ -204,6 +204,14 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   PageStorageBucket? _recentGamesPosition;
   final _adaptiveBoardKey = GlobalKey();
   bool _playEloChangedSinceLoad = false;
+  // Maia Lite 3M automatic Elo: the player's persisted rating and the
+  // bot rating picked for the current game (only the two 100-point brackets
+  // surrounding the player rating). See lib/src/player_elo.dart.
+  bool _autoElo = false;
+  int _playerElo = playerEloDefaultRating;
+  int? _autoBotRating;
+  int? _autoEloDelta;
+  int _autoEloGeneration = -1;
   bool _screenWakeLockEnabled = false;
   bool _resultDialogShown = false;
   bool _gameSoundsEnabled = false;
@@ -435,6 +443,21 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       maiaPlayEloPreferenceKey,
       fallback: defaultMaiaPlayElo,
     );
+    final savedAutoElo = _readValidatedPreference<bool>(
+      preferences,
+      autoEloPreferenceKey,
+      fallback: false,
+    );
+    final savedPlayerElo = _readValidatedPreference<int>(
+      preferences,
+      playerEloPreferenceKey,
+      fallback: playerEloDefaultRating,
+      decode: (value) => value is int &&
+              value >= maiaMinimumRating &&
+              value <= maiaMaximumRating
+          ? value
+          : null,
+    );
     final savedSide = _readValidatedPreference<PlayerSide>(
       preferences,
       maiaPlaySidePreferenceKey,
@@ -468,7 +491,11 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
           value is int && value >= 0 && value <= 30 ? value : null,
     );
     setState(() {
-      if (widget.startingElo == null && !_playEloChangedSinceLoad) {
+      _autoElo = savedAutoElo;
+      _playerElo = savedPlayerElo;
+      if (widget.startingElo == null &&
+          !_playEloChangedSinceLoad &&
+          !_autoElo) {
         _controller.elo = savedPlayElo;
       }
       if (widget.startingSide == null) {
@@ -928,7 +955,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     await showDialog<void>(
       context: context,
       builder: (context) => AboutDialog(
-        applicationName: 'Mobile Maia',
+        applicationName: 'Maia Lite 3M',
         applicationVersion: version ?? l10n(context).unknownVersion,
         children: [
           Text(l10n(context).aboutPoweredBy),
@@ -1780,9 +1807,134 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
 
   void _onGameChanged() {
     if (!mounted) return;
+    _applyAutoEloBotRating();
     setState(() {});
     if (_controller._resetDialogOpen) _resetDialogRevision.value++;
     _homeBoardRefresh?.call();
+  }
+
+  /// When Auto Elo is on, each new game (a fresh controller generation) picks
+  /// the bot rating from the two 100-point brackets around the player rating.
+  void _applyAutoEloBotRating() {
+    if (!_autoElo ||
+        !_controller.started ||
+        _autoEloGeneration == _controller.generation) {
+      return;
+    }
+    _autoEloGeneration = _controller.generation;
+    _autoBotRating = pickMaiaBotRating(_playerElo, Random());
+    _autoEloDelta = null;
+    _controller.elo = _autoBotRating!;
+  }
+
+  Future<void> _toggleAutoElo(bool enabled) async {
+    setState(() => _autoElo = enabled);
+    if (enabled) _applyAutoEloBotRating();
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setBool(autoEloPreferenceKey, enabled);
+    } catch (error, stackTrace) {
+      await AppDiagnostics.record('auto-elo-preference', error, stackTrace);
+    }
+  }
+
+  Future<void> _showAutoEloHelp() => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(l10n(context).autoElo),
+      content: Text(l10n(context).autoEloDescription),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n(context).close),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _persistPlayerElo() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setInt(playerEloPreferenceKey, _playerElo);
+    } catch (error, stackTrace) {
+      await AppDiagnostics.record('player-elo-persist', error, stackTrace);
+    }
+  }
+
+  /// Lets the player set their own rating manually at any time. The automatic
+  /// post-game update still applies on top of whatever value is chosen here.
+  Future<void> _editPlayerElo() async {
+    var rating = _playerElo;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setState) => AlertDialog(
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l10n(dialogContext).playerRatingLine(
+                  displayNumber(dialogContext, rating),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Slider(
+                min: maiaMinimumRating.toDouble(),
+                max: maiaMaximumRating.toDouble(),
+                value: rating
+                    .clamp(maiaMinimumRating, maiaMaximumRating)
+                    .toDouble(),
+                divisions: maiaMaximumRating - maiaMinimumRating,
+                label: displayNumber(dialogContext, rating),
+                onChanged: (value) => setState(() => rating = value.round()),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n(dialogContext).cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l10n(dialogContext).done),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed == true) {
+      setState(() => _playerElo = clampPlayerElo(rating));
+      unawaited(_persistPlayerElo());
+    }
+  }
+
+  /// Updates the persisted player rating after a completed game against the
+  /// bot rating actually used. Called once per finished game.
+  void _applyAutoEloResult() {
+    final result = _controller.result;
+    final double score;
+    if (result == '1/2-1/2') {
+      score = 0.5;
+    } else if (result == '1-0') {
+      score = _controller.playerIsWhite ? 1.0 : 0.0;
+    } else if (result == '0-1') {
+      score = _controller.playerIsWhite ? 0.0 : 1.0;
+    } else {
+      return;
+    }
+    final botRating = _autoBotRating ?? _controller.elo;
+    final updated = updatePlayerElo(
+      playerRating: _playerElo,
+      botRating: botRating,
+      score: score,
+    );
+    setState(() {
+      _autoEloDelta = updated - _playerElo;
+      _playerElo = updated;
+    });
+    unawaited(_persistPlayerElo());
   }
 
   void _updateScreenWakeLock([AppLifecycleState? lifecycleState]) {
@@ -2094,11 +2246,13 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                     ? () => Navigator.pop(context, 'resign')
                     : null,
               ),
+              // Takebacks are disabled in rated games so each rated match is
+              // played seriously; the option stays visible but greyed out.
               ListTile(
-                enabled: _controller.canTakeBack,
+                enabled: _controller.canTakeBack && !_autoElo,
                 leading: const Icon(CupertinoIcons.arrow_uturn_left),
                 title: Text(l10n(context).takeBackMove),
-                onTap: _controller.canTakeBack
+                onTap: (_controller.canTakeBack && !_autoElo)
                     ? () => Navigator.pop(context, 'takeback')
                     : null,
               ),
@@ -2166,6 +2320,9 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     }
     final generation = _controller._generation;
     _resultDialogShown = true;
+    if (_drill == null && _autoElo) {
+      _applyAutoEloResult();
+    }
     if (playFeedback && !_controller._chessnutGameActive) {
       _gameEndFeedbackTimer?.cancel();
       _gameEndFeedbackTimer = Timer(const Duration(milliseconds: 500), () {
@@ -2207,11 +2364,28 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
           '1/2-1/2' => l10n(context).theGameIsADraw,
           _ => l10n(context).gameOver,
         }),
-        content:
-            result == '1/2-1/2' &&
-                _controller.tree.headers['Termination'] != null
-            ? Text(_controller._resultText.text(context))
-            : null,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (result == '1/2-1/2' &&
+                _controller.tree.headers['Termination'] != null)
+              Text(_controller._resultText.text(context)),
+            if (_autoElo && _autoEloDelta != null) ...[
+              Text(
+                l10n(context).playerRatingLine(
+                  displayNumber(context, _playerElo),
+                ),
+              ),
+              Text(
+                '${_autoEloDelta! >= 0 ? '+' : '−'}'
+                '${_autoEloDelta!.abs()}',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+            ],
+          ],
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, 'analysis'),
@@ -2343,7 +2517,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
             ? (_drill?.config?.kind.label(l10n(context)) ?? '')
             : showingSettings
             ? l10n(context).settings
-            : 'Mobile Maia',
+            : 'Maia Lite 3M',
       ),
       actions: [
         if (!_controller._started && !showingSettings)
@@ -2874,28 +3048,94 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                     },
                   ),
                   SizedBox(height: compact ? 0 : 16),
-                  Text(
-                    l10n(context).drillRatingValue(
-                      displayNumber(
+                  SwitchListTile(
+                    key: const ValueKey('auto-elo-toggle'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            l10n(context).autoElo,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Tooltip(
+                          message: l10n(context).autoEloDescription,
+                          child: GestureDetector(
+                            onTap: _showAutoEloHelp,
+                            behavior: HitTestBehavior.opaque,
+                            child: Padding(
+                              padding: const EdgeInsets.all(4),
+                              child: Icon(
+                                Icons.info_outline,
+                                size: 16,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    // The description lives in the tooltip while Auto Elo is
+                    // off so the setup card stays within its height budget;
+                    // while on, the rating line replaces the hidden slider.
+                    // Tapping the rating opens the manual editor; the
+                    // automatic post-game update continues to apply as well.
+                    subtitle: _autoElo
+                        ? InkWell(
+                            onTap: _editPlayerElo,
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    l10n(context).playerRatingLine(
+                                      displayNumber(context, _playerElo),
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  Icons.edit_outlined,
+                                  size: 14,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                              ],
+                            ),
+                          )
+                        : null,
+                    value: _autoElo,
+                    onChanged: (value) => unawaited(_toggleAutoElo(value)),
+                  ),
+                  if (!_autoElo) ...[
+                    Text(
+                      l10n(context).drillRatingValue(
+                        displayNumber(
+                          context,
+                          normalizeMaiaRating(_controller.elo),
+                        ),
+                      ),
+                    ),
+                    Slider(
+                      min: maiaMinimumRating.toDouble(),
+                      max: maiaMaximumRating.toDouble(),
+                      divisions: maiaRatingDivisions,
+                      value: normalizeMaiaRating(_controller.elo).toDouble(),
+                      label: displayNumber(
                         context,
                         normalizeMaiaRating(_controller.elo),
                       ),
+                      onChanged: (value) =>
+                          _changePlayElo(value.round(), persist: false),
+                      onChangeEnd: (value) =>
+                          _changePlayElo(value.round(), persist: true),
                     ),
-                  ),
-                  Slider(
-                    min: maiaMinimumRating.toDouble(),
-                    max: maiaMaximumRating.toDouble(),
-                    divisions: maiaRatingDivisions,
-                    value: normalizeMaiaRating(_controller.elo).toDouble(),
-                    label: displayNumber(
-                      context,
-                      normalizeMaiaRating(_controller.elo),
-                    ),
-                    onChanged: (value) =>
-                        _changePlayElo(value.round(), persist: false),
-                    onChangeEnd: (value) =>
-                        _changePlayElo(value.round(), persist: true),
-                  ),
+                  ],
                   SizedBox(height: compact ? 4 : 12),
                   DropdownButtonFormField<TimePreset>(
                     key: ValueKey('time-preset-${_controller.timePreset.name}'),
@@ -3595,8 +3835,13 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     ],
   );
 
+  // In rated games both sides show their Elo next to the name, e.g.
+  // "Maia3 (1200)" vs "You (1172)". Unrated play shows just "You".
   String _playerLabel(dc.Side color) => color == _controller._playerColor
-      ? l10n(context).you
+      ? (_autoElo
+            ? '${l10n(context).you} '
+                  '(${displayNumber(context, _playerElo)})'
+            : l10n(context).you)
       : l10n(context)
             .maiaOpponentRating(displayNumber(context, _controller.elo));
 

@@ -348,9 +348,22 @@ class SessionRepository {
       return null;
     } on FileSystemException catch (error) {
       if (error.osError?.errorCode == 2) return null; // Not found.
+      // Windows reports ERROR_PATH_NOT_FOUND (3) when a parent directory is
+      // missing; Linux always reports ENOENT (2). Treat both as "not found".
+      if (error.osError?.errorCode == 3) return null;
       // A directory cannot contain a newer-format checkpoint. It may obstruct
       // a pending write, but must not hide the last readable saved game.
       if (error.osError?.errorCode == 21) return null; // Is a directory.
+      // Windows reports ERROR_ACCESS_DENIED (5), not EISDIR (21), when a
+      // generation path is obstructed by a directory. Treat that case like the
+      // Linux is-a-directory case; a genuine permission error still rethrows.
+      final offending = error.path;
+      if (error.osError?.errorCode == 5 &&
+          offending != null &&
+          FileSystemEntity.typeSync(offending) ==
+              FileSystemEntityType.directory) {
+        return null;
+      }
       rethrow; // An unreadable save must not be treated as disposable/missing.
     } on FormatException {
       return null;
@@ -483,7 +496,7 @@ class SessionRepository {
     await for (final entry in directory.list(followLinks: false)) {
       if (entry is Directory &&
           RegExp(r'^\.import-[0-9]+-[0-9]+\.pending$')
-              .hasMatch(entry.path.split('/').last) &&
+              .hasMatch(entry.path.split(RegExp(r'[/\\]')).last) &&
           !_activeImports.contains(entry.path)) {
         await entry.delete(recursive: true);
       }
@@ -624,7 +637,8 @@ class SessionRepository {
         final pgn = collection.games[i];
         final headers = collection.headers[i];
         final result = headers['Result'] ?? '*';
-        final maiaName = RegExp(r'^Maia-3 79M \(([0-9]{3,4})\)$');
+        // Lite writes "Maia-3 3M"; older Stable saves used "Maia-3 79M".
+        final maiaName = RegExp(r'^Maia-3 (?:79M|3M) \(([0-9]{3,4})\)$');
         final whiteMaia = maiaName.firstMatch(headers['White'] ?? '');
         final blackMaia = maiaName.firstMatch(headers['Black'] ?? '');
         final maia = whiteMaia ?? blackMaia;
@@ -884,7 +898,7 @@ class SessionRepository {
       await for (final entity in archive.list()) {
         if (entity is Directory &&
             RegExp(r'^import-[0-9]+-[0-9]+$')
-                .hasMatch(entity.path.split('/').last)) {
+              .hasMatch(entity.path.split(RegExp(r'[/\\]')).last)) {
           await for (final file in entity.list(followLinks: false)) {
             if (file is File &&
                 (file.path.endsWith('.json') ||

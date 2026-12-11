@@ -43,17 +43,21 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.dash1971.maia_chess"
+        applicationId = "com.dash1971.maia_lite_3m"
         // Unflavored Stable keeps the canonical F-Droid build command.
         // The shared native transport gates experimental boards on this value.
         buildConfigField("String", "FLAVOR", "\"stable\"")
         buildConfigField("String", "MAIA_RUNTIME_VERSION", "\"$maiaRuntimeVersion\"")
-        buildConfigField("String", "MAIA_MODEL_ASSET", "\"flutter_assets/assets/models/maia3-79m.onnx\"")
-        buildConfigField("String", "MAIA_MODEL_FILE", "\"maia3-79m-3454b03a-sha256.onnx\"")
-        buildConfigField("long", "MAIA_MODEL_BYTES", "316034244L")
-        buildConfigField("String", "MAIA_MODEL_SHA256", "\"3454b03ae78baa64a87b345fdb1a457265d912caec531039b074f07eda0d8010\"")
+        buildConfigField("String", "MAIA_MODEL_ASSET", "\"flutter_assets/assets/models/maia3-3m.onnx\"")
+        buildConfigField("String", "MAIA_MODEL_FILE", "\"maia3-3m.onnx\"")
+        buildConfigField("long", "MAIA_MODEL_BYTES", "13038260L")
+        buildConfigField("String", "MAIA_MODEL_SHA256", "\"7b97980186ec4f91034033551d5f21b0b474ec36da162f970627bb9766293e9d\"")
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
+        // Maia Lite 3M targets small/old phones (first target: Galaxy J7,
+        // 2016). Flutter raised the minimum supported Android version from 21
+        // to 24 (flutter/flutter#170807) and auto-migrated this line, so J7
+        // units need the official Android 7 update.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
@@ -107,11 +111,11 @@ flutter {
 // Fail before Flutter copies assets: GitHub ZIP downloads and incomplete LFS
 // clones otherwise produce an installable APK with a tiny text pointer as Maia.
 val verifyMaiaModel by tasks.registering {
-    val model = rootProject.file("../assets/models/maia3-79m.onnx")
+    val model = rootProject.file("../assets/models/maia3-3m.onnx")
     inputs.file(model)
     doLast {
-        require(model.isFile && model.length() == 316_034_244L) {
-            "Maia model missing or wrong size. Run git lfs install && git lfs pull."
+        require(model.isFile && model.length() == 13_038_260L) {
+            "Maia model missing or wrong size. Re-run tool/export_maia3_onnx.py."
         }
         val digest = MessageDigest.getInstance("SHA-256")
         model.inputStream().buffered().use { stream ->
@@ -123,8 +127,8 @@ val verifyMaiaModel by tasks.registering {
             }
         }
         val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
-        require(sha256 == "3454b03ae78baa64a87b345fdb1a457265d912caec531039b074f07eda0d8010") {
-            "Maia model SHA-256 mismatch. Restore the pinned Git LFS object."
+        require(sha256 == "7b97980186ec4f91034033551d5f21b0b474ec36da162f970627bb9766293e9d") {
+            "Maia model SHA-256 mismatch. Re-run tool/export_maia3_onnx.py."
         }
     }
 }

@@ -855,7 +855,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String maiaOpponentRating(String rating) {
-    return 'Maia3 $rating Elo';
+    return 'Maia3 ($rating)';
   }
 
   @override
@@ -1814,4 +1814,16 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get aboutScannerCredits =>
       '离线棋盘识别使用 Open Board Scanner 的代码和模型（AGPL-3.0-only）。模型和训练数据来源说明见“查看许可”。';
+
+  @override
+  String get autoElo => '自动 Elo';
+
+  @override
+  String get autoEloDescription =>
+      'Maia 会以你等级分两侧的两个 100 分档位中随机一档应战，每局结束后你的等级分会随之更新。';
+
+  @override
+  String playerRatingLine(String rating) {
+    return '你的等级分: $rating';
+  }
 }

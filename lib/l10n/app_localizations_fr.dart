@@ -943,7 +943,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String maiaOpponentRating(String rating) {
-    return 'Maia3 ${rating}elo';
+    return 'Maia3 ($rating)';
   }
 
   @override
@@ -2003,4 +2003,16 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get aboutScannerCredits =>
       'La reconnaissance hors ligne utilise le code et les modèles d’Open Board Scanner (AGPL-3.0-only). Les informations sur les modèles et les sources d’entraînement figurent dans Afficher les licences.';
+
+  @override
+  String get autoElo => 'Elo automatique';
+
+  @override
+  String get autoEloDescription =>
+      'Maia joue avec un Elo aléatoire parmi les deux tranches de 100 points autour de ton Elo, et ton Elo est mis à jour après chaque partie.';
+
+  @override
+  String playerRatingLine(String rating) {
+    return 'Ton Elo : $rating';
+  }
 }
