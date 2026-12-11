@@ -109,6 +109,13 @@ part 'src/app_appearance.dart';
 part 'src/board_preferences.dart';
 part 'src/board_styles.dart';
 
+/// Build-time Maia size variant ('3m', '5m', '23m' or '79m'), passed with
+/// `--dart-define=MAIA_VARIANT=<size>`. Drives the visible app name and the
+/// PGN engine name so every variant clearly identifies its own model.
+const maiaVariant = String.fromEnvironment('MAIA_VARIANT', defaultValue: '3m');
+final maiaAppName = 'Maia Lite ${maiaVariant.toUpperCase()}';
+final maiaPgnName = 'Maia-3 ${maiaVariant.toUpperCase()}';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Keep Flutter's overlay regions consistent with Android's edge-to-edge layout.
@@ -320,7 +327,7 @@ class _MaiaChessAppState extends State<MaiaChessApp>
         child: AppAppearanceSettings(
           controller: _appearance,
           child: MaterialApp(
-            title: 'Maia Lite 3M',
+            title: maiaAppName,
             locale: _language.selectedCode == null
                 ? null
                 : Locale(_language.selectedCode!),

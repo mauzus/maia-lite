@@ -637,8 +637,9 @@ class SessionRepository {
         final pgn = collection.games[i];
         final headers = collection.headers[i];
         final result = headers['Result'] ?? '*';
-        // Lite writes "Maia-3 3M"; older Stable saves used "Maia-3 79M".
-        final maiaName = RegExp(r'^Maia-3 (?:79M|3M) \(([0-9]{3,4})\)$');
+        // Lite writes "Maia-3 <size>M" for its size variants; older Stable
+        // saves used "Maia-3 79M".
+        final maiaName = RegExp(r'^Maia-3 (?:3M|5M|23M|79M) \(([0-9]{3,4})\)$');
         final whiteMaia = maiaName.firstMatch(headers['White'] ?? '');
         final blackMaia = maiaName.firstMatch(headers['Black'] ?? '');
         final maia = whiteMaia ?? blackMaia;

@@ -80,15 +80,19 @@ outcome-channel and website references are in [docs/MAIA_SCORE.md](docs/MAIA_SCO
 
 - Project: <https://github.com/CSSLab/maia3>
 - Model: <https://huggingface.co/UofTCSSLab/Maia3-79M>
+- Maia Lite variant models: <https://huggingface.co/UofTCSSLab/Maia3-ablate-3M>,
+  <https://huggingface.co/UofTCSSLab/Maia3-5M>,
+  <https://huggingface.co/UofTCSSLab/Maia3-23M>
 - Copyright: University of Toronto CSSLab contributors
 - License: GNU Affero General Public License v3.0
 
 `assets/models/maia3-79m.onnx` is a converted form of the released Maia-3 79M
-checkpoint. The corresponding architecture, original checkpoint, inference
-source, and license are available from the link above. The conversion tool is
-included in `tool/export_maia3_onnx.py`. Exact source revisions, checkpoint and
-conversion hashes, and reproduction instructions are recorded in
-`MODEL_PROVENANCE.md`.
+checkpoint. The Maia Lite fork additionally bundles converted 3M, 5M and 23M
+checkpoints from the same lab's releases under the same license. The
+corresponding architecture, original checkpoints, inference source, and license
+are available from the links above. The conversion tool is included in
+`tool/export_maia3_onnx.py`. Exact source revisions, checkpoint and conversion
+hashes, and reproduction instructions are recorded in `MODEL_PROVENANCE.md`.
 
 ## Stockfish and multistockfish
 
