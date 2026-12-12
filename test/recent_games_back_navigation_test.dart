@@ -435,7 +435,8 @@ void main() {
     await tester.tapAndSettle(row(41));
     expect(find.byType(RecentGamesPage), findsNothing);
     await back(tester);
-    await tester.tapAndSettle(find.widgetWithText(TextButton, 'Yes'));
+    // Only watching this saved game: Back leaves without a confirmation.
+    expect(find.text('Leave current game?'), findsNothing);
     expect(find.byType(RecentGamesPage), findsOneWidget);
     expect(row(41), findsOneWidget);
     expect(row(40), findsNothing);

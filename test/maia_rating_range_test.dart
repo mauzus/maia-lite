@@ -286,8 +286,8 @@ void main() {
       600,
     );
     await tester.tapAndSettle(find.byKey(const ValueKey('game-home-button')));
-    expect(find.text('Leave current game?'), findsOneWidget);
-    await tester.tapAndSettle(find.widgetWithText(TextButton, 'Yes'));
+    // Only watching this saved game: leaving needs no confirmation.
+    expect(find.text('Leave current game?'), findsNothing);
     expect(find.text('Maia rating · 600'), findsOneWidget);
     expectRange(tester.widget<Slider>(find.byType(Slider).first));
     final retained = (await loadActiveSession())!;
