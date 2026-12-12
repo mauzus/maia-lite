@@ -225,7 +225,6 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   int? _displayPlayerElo;
   int? _autoBotRating;
   int? _autoEloDelta;
-  bool _screenWakeLockEnabled = false;
   bool _resultDialogShown = false;
   /// Identity of the recent game being watched, or null when not watching.
   /// samplingGameId changes only when a new game starts or a record is
