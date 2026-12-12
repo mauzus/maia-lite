@@ -1858,4 +1858,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String playerRatingLine(String rating) {
     return 'あなたのレーティング: $rating';
   }
+
+  @override
+  String playerNewRatingLine(String rating) {
+    return 'Your new rating: $rating';
+  }
 }

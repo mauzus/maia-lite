@@ -4,10 +4,9 @@ part of '../main.dart';
 //
 // The player's rating persists across sessions and updates after every
 // completed game with the standard Elo formula R' = R + K*(S - E). The bot
-// plays at the 100-point bracket the player is approaching (player rating +
-// 50, floored), plus a small ~10-point random variation. The rating update
-// always uses the bot rating actually played. Rating bounds and the step come
-// from lib/src/maia.dart.
+// plays at a uniformly random rating within 25 points of the player rating.
+// The rating update always uses the bot rating actually played. Rating bounds
+// come from lib/src/maia.dart.
 
 const autoEloPreferenceKey = 'maiaLiteAutoEloV1';
 const playerEloPreferenceKey = 'maiaLitePlayerEloV1';
@@ -35,11 +34,12 @@ int updatePlayerElo({
   );
 }
 
-/// Picks the bot rating for a new game: the 100-point bracket the player is
-/// approaching (player rating + 50, floored to a bracket), clamped to the
-/// shared Maia rating bounds, plus a small ~10-point random variation.
+/// Picks the bot rating for a new game: a uniformly random integer in the
+/// 50-point window [playerRating - 25, playerRating + 25], clamped to the
+/// shared Maia rating bounds. Maia ratings are arbitrary integers, so the
+/// window is not restricted to the old 100-point brackets.
 int pickMaiaBotRating(int playerRating, Random random) {
-  final base = ((playerRating + 50) ~/ maiaRatingStep) * maiaRatingStep;
-  final jitter = random.nextInt(21) - 10;
-  return clampPlayerElo(base + jitter);
+  final minRating = (playerRating - 25).clamp(maiaMinimumRating, maiaMaximumRating);
+  final maxRating = (playerRating + 25).clamp(maiaMinimumRating, maiaMaximumRating);
+  return minRating + random.nextInt(maxRating - minRating + 1);
 }

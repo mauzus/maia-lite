@@ -1826,4 +1826,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String playerRatingLine(String rating) {
     return '你的等级分: $rating';
   }
+
+  @override
+  String playerNewRatingLine(String rating) {
+    return 'Your new rating: $rating';
+  }
 }

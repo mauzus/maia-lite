@@ -2015,4 +2015,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String playerRatingLine(String rating) {
     return 'Ton Elo : $rating';
   }
+
+  @override
+  String playerNewRatingLine(String rating) {
+    return 'Your new rating: $rating';
+  }
 }

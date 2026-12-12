@@ -2011,4 +2011,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String playerRatingLine(String rating) {
     return 'आपकी रेटिंग: $rating';
   }
+
+  @override
+  String playerNewRatingLine(String rating) {
+    return 'Your new rating: $rating';
+  }
 }

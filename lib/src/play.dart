@@ -204,16 +204,40 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   PageStorageBucket? _recentGamesPosition;
   final _adaptiveBoardKey = GlobalKey();
   bool _playEloChangedSinceLoad = false;
-  // Maia Lite 3M automatic Elo: the player's persisted rating and the
-  // bot rating picked for the current game (only the two 100-point brackets
-  // surrounding the player rating). See lib/src/player_elo.dart.
+  // Maia Lite automatic Elo: the player's persisted rating and the bot rating
+  // picked for the current game (uniformly random within +/-25 of the player
+  // rating). See lib/src/player_elo.dart.
   bool _autoElo = false;
   int _playerElo = playerEloDefaultRating;
+  /// Rating shown in the match UI: frozen at match start, updated only when
+  /// the next match begins (never mid-match or on the end screen). Null when
+  /// unknown (e.g. older saves), so no rating is shown instead of a stale one.
+  int? _displayPlayerElo;
   int? _autoBotRating;
   int? _autoEloDelta;
-  int _autoEloGeneration = -1;
   bool _screenWakeLockEnabled = false;
   bool _resultDialogShown = false;
+  /// Identity of the recent game being watched, or null when not watching.
+  /// samplingGameId changes only when a new game starts or a record is
+  /// restored — never mid-game — so generation churn (takeback, pause, game
+  /// endings) cannot deactivate watching and a new game can never inherit a
+  /// stuck suppression.
+  String? _watchedSamplingId;
+  /// Identity of the game already given its fresh bot rating, so each game
+  /// instance is rated exactly once.
+  String? _ratedSamplingId;
+  /// True while restoreGameRecord runs; its notifications must stay
+  /// suppressed.
+  bool _inRestore = false;
+  int _lastGeneration = -1;
+
+  /// True while the current game is a watched recent game (or is being
+  /// restored): no Elo computation, no bot re-rating, no conclusion side
+  /// effects on the live rating.
+  bool get _watchingCurrent =>
+      _inRestore ||
+      (_watchedSamplingId != null &&
+          _watchedSamplingId == _controller.samplingGameId);
   bool _gameSoundsEnabled = false;
   bool _gameHapticsEnabled = true;
   Timer? _gameEndFeedbackTimer;
@@ -372,11 +396,39 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     _updateScreenWakeLock(state);
   }
 
+/// Temporary: show the raw internal save data when opening a recent game.
+static const bool kDebugShowRawSave = true;
+
   Future<bool> _restoreGame(Map<String, dynamic> saved) async {
+    _inRestore = true;
+    // The watched game gets its own end screen; never reuse a prior game's
+    // "dialog already shown" state.
+    _resultDialogShown = false;
     try {
       await _controller.restoreGameRecord(saved);
+      _inRestore = false;
+      // Mark the restored game as watched by its sampling identity — stable
+      // for this game instance, immune to generation churn.
+      _watchedSamplingId = _controller.samplingGameId;
+      final rating = saved['playerRating'];
+      if (mounted) {
+        setState(() {
+          // A watched game has no fresh Elo result to show.
+          _autoEloDelta = null;
+          _displayPlayerElo =
+              rating is int ? rating : _savedPlayerRatingFromHeaders();
+          if (rating is int) _controller.playerRating = rating;
+        });
+      }
+      // The raw-save dialog is a temporary inspection aid on device; widget
+      // tests must not be blocked by it.
+      if (kDebugShowRawSave && Platform.environment['FLUTTER_TEST'] != 'true') {
+        await _showRawSaveDebug(saved);
+      }
       return true;
     } catch (error, stackTrace) {
+      // Keep the partially restored game suppressed so nothing rates it.
+      _watchedSamplingId = _controller.samplingGameId;
       unawaited(
         AppDiagnostics.record('game-session-restore', error, stackTrace),
       );
@@ -386,7 +438,52 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         ).showSnackBar(SnackBar(content: Text(l10n(context).recentOpenFailed)));
       }
       return false;
+    } finally {
+      _inRestore = false;
+      _lastGeneration = _controller.generation;
     }
+  }
+
+  /// Reads the player rating stored in a restored game's PGN Elo headers.
+  int? _savedPlayerRatingFromHeaders() {
+    final tree = _controller.tree;
+    final white = int.tryParse('${tree.headers['WhiteElo']}');
+    final black = int.tryParse('${tree.headers['BlackElo']}');
+    return _controller.playerIsWhite ? white : black;
+  }
+
+  /// Temporary debug: show the exact internal save data of the opened recent
+  /// game, with a button to copy it. No reformatting — the raw persisted form.
+  Future<void> _showRawSaveDebug(Map<String, dynamic> saved) async {
+    if (!mounted) return;
+    String raw;
+    try {
+      raw = jsonEncode(saved);
+    } catch (_) {
+      raw = saved.toString();
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        scrollable: true,
+        title: const Text('Raw save data (debug)'),
+        content: SelectableText(raw),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: raw));
+              Navigator.of(dialogContext).pop();
+            },
+            child: const Text('Copy'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n(dialogContext).close),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<bool?> _presentDrawClaim({required bool fiftyMove}) async {
@@ -1807,24 +1904,40 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
 
   void _onGameChanged() {
     if (!mounted) return;
+    if (_controller.generation != _lastGeneration) {
+      _lastGeneration = _controller.generation;
+      if (!_inRestore) _resultDialogShown = false;
+    }
     _applyAutoEloBotRating();
     setState(() {});
     if (_controller._resetDialogOpen) _resetDialogRevision.value++;
     _homeBoardRefresh?.call();
   }
 
-  /// When Auto Elo is on, each new game (a fresh controller generation) picks
-  /// the bot rating from the two 100-point brackets around the player rating.
+  /// When Auto Elo is on, each new game (a fresh sampling identity) picks
+  /// a uniformly random bot rating within +/-25 of the player rating. This
+  /// runs exactly once per game instance: generation churn from takebacks,
+  /// pauses or game endings must never re-pick the bot rating mid-game.
   void _applyAutoEloBotRating() {
+    if (_watchingCurrent) return;
     if (!_autoElo ||
         !_controller.started ||
-        _autoEloGeneration == _controller.generation) {
+        _ratedSamplingId == _controller.samplingGameId) {
       return;
     }
-    _autoEloGeneration = _controller.generation;
+    _ratedSamplingId = _controller.samplingGameId;
     _autoBotRating = pickMaiaBotRating(_playerElo, Random());
     _autoEloDelta = null;
     _controller.elo = _autoBotRating!;
+    _controller.matchElo = _autoBotRating;
+    _displayPlayerElo = _playerElo;
+    _controller.playerRating = _playerElo;
+    _controller.matchPlayerRating = _playerElo;
+    final playerIsWhite = _controller.playerIsWhite;
+    _controller.tree.headers[playerIsWhite ? 'WhiteElo' : 'BlackElo'] =
+        '$_playerElo';
+    _controller.tree.headers[playerIsWhite ? 'BlackElo' : 'WhiteElo'] =
+        '$_autoBotRating';
   }
 
   Future<void> _toggleAutoElo(bool enabled) async {
@@ -1913,6 +2026,8 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   /// Updates the persisted player rating after a completed game against the
   /// bot rating actually used. Called once per finished game.
   void _applyAutoEloResult() {
+    // Never touch the live rating while watching a recent game.
+    if (_watchingCurrent) return;
     final result = _controller.result;
     final double score;
     if (result == '1/2-1/2') {
@@ -2055,6 +2170,10 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
 
   Future<bool> _goHomeWithSource() async {
     if (!await _controller.goHome()) return false;
+    // Leaving for home ends any watched/frozen rating context; the home panel
+    // shows the live Elo again.
+    _displayPlayerElo = null;
+    _watchedSamplingId = null;
     return await widget.onHome?.call() ?? true;
   }
 
@@ -2304,6 +2423,12 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       case 'takeback':
         await _controller.takeBack();
       case 'new':
+        // Same side handling as Rematch: Random alternates, fixed is respected.
+        _controller.forcedSide = _controller.sideChoice == PlayerSide.random
+            ? (_controller.playerColor == dc.Side.white
+                ? PlayerSide.black
+                : PlayerSide.white)
+            : null;
         await _controller.requestNewGame();
     }
   }
@@ -2318,27 +2443,50 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         _resultDialogShown) {
       return;
     }
-    final generation = _controller._generation;
+    final ratedId = _controller.samplingGameId;
     _resultDialogShown = true;
-    if (_drill == null && _autoElo) {
-      _applyAutoEloResult();
-    }
-    if (playFeedback && !_controller._chessnutGameActive) {
+    if (playFeedback &&
+        !_controller._chessnutGameActive &&
+        !_watchingCurrent) {
       _gameEndFeedbackTimer?.cancel();
       _gameEndFeedbackTimer = Timer(const Duration(milliseconds: 500), () {
         if (!mounted ||
-            generation != _controller._generation ||
+            ratedId != _controller.samplingGameId ||
             !_controller.finished) {
           return;
         }
         _emitGameFeedback(GameFeedbackEvent.gameEnd);
       });
     }
+    if (_watchingCurrent) {
+      // Watched recent game: show the end screen only — never recompute the
+      // Elo result, never touch the live rating.
+      _scheduleConclusionDialog(ratedId);
+    } else {
+      unawaited(_concludeRatedGame(ratedId));
+    }
+  }
+
+  /// Concludes a real game: save the finished game FIRST (before any Elo
+  /// calculation can touch the stored ratings), apply the Elo result, and
+  /// only then show the end screen.
+  Future<void> _concludeRatedGame(String ratedId) async {
+    try {
+      await _controller.saveGame(userAction: true);
+    } catch (_) {
+      // saveGame reports storage failures itself; still conclude the game.
+    }
+    if (!mounted || ratedId != _controller.samplingGameId) return;
+    if (_drill == null && _autoElo) _applyAutoEloResult();
+    _scheduleConclusionDialog(ratedId);
+  }
+
+  void _scheduleConclusionDialog(String ratedId) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted &&
           _controller._started &&
           !_controller._clearingGameSession &&
-          generation == _controller._generation &&
+          ratedId == _controller.samplingGameId &&
           _controller.finished) {
         unawaited(_showGameConclusion());
       }
@@ -2372,7 +2520,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
               Text(_controller._resultText.text(context)),
             if (_autoElo && _autoEloDelta != null) ...[
               Text(
-                l10n(context).playerRatingLine(
+                l10n(context).playerNewRatingLine(
                   displayNumber(context, _playerElo),
                 ),
               ),
@@ -2400,11 +2548,19 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     );
     if (!mounted) return;
     if (action == 'rematch') {
+      // Random color rematches alternate sides; a fixed choice is respected.
+      final PlayerSide? next = _controller.sideChoice == PlayerSide.random
+          ? (_controller.playerColor == dc.Side.white
+              ? PlayerSide.black
+              : PlayerSide.white)
+          : null;
       if (_controller._chessnutGameActive) {
         await _controller.goHome();
+        _controller.forcedSide = next;
         final position = _controller._chessnutPosition;
         if (position != null) _controller._queueChessnutPosition(position);
       } else {
+        _controller.forcedSide = next;
         await _controller.startGame();
       }
     } else if (action == 'analysis') {
@@ -3838,9 +3994,9 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   // In rated games both sides show their Elo next to the name, e.g.
   // "Maia3 (1200)" vs "You (1172)". Unrated play shows just "You".
   String _playerLabel(dc.Side color) => color == _controller._playerColor
-      ? (_autoElo
+      ? (_autoElo && _displayPlayerElo != null
             ? '${l10n(context).you} '
-                  '(${displayNumber(context, _playerElo)})'
+                  '(${displayNumber(context, _displayPlayerElo!)})'
             : l10n(context).you)
       : l10n(context)
             .maiaOpponentRating(displayNumber(context, _controller.elo));

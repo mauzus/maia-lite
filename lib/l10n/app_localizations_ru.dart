@@ -2043,4 +2043,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String playerRatingLine(String rating) {
     return 'Ваш рейтинг: $rating';
   }
+
+  @override
+  String playerNewRatingLine(String rating) {
+    return 'Your new rating: $rating';
+  }
 }

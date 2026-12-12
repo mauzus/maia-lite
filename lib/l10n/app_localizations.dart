@@ -3401,6 +3401,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your rating: {rating}'**
   String playerRatingLine(String rating);
+
+  /// Maia Lite 3M: the player's Elo after a finished rated game, shown on the end screen. App-specific feature with no direct Lichess equivalent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your new rating: {rating}'**
+  String playerNewRatingLine(String rating);
 }
 
 class _AppLocalizationsDelegate

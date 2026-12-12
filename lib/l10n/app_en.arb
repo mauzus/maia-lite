@@ -2539,6 +2539,16 @@
     "description": "Maia Lite 3M Auto Elo explainer shown while the setting is off. App-specific feature with no direct Lichess equivalent."
   },
   "playerRatingLine": "Your rating: {rating}",
+  "playerNewRatingLine": "Your new rating: {rating}",
+  "@playerNewRatingLine": {
+    "description": "Maia Lite 3M: the player's Elo after a finished rated game, shown on the end screen. App-specific feature with no direct Lichess equivalent.",
+    "placeholders": {
+      "rating": {
+        "type": "String",
+        "example": "1200"
+      }
+    }
+  },
   "@playerRatingLine": {
     "description": "Maia Lite 3M: the player's persisted Elo rating, formatted for the current locale. App-specific feature with no direct Lichess equivalent.",
     "placeholders": {

@@ -2019,4 +2019,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String playerRatingLine(String rating) {
     return 'Deine Elo: $rating';
   }
+
+  @override
+  String playerNewRatingLine(String rating) {
+    return 'Your new rating: $rating';
+  }
 }

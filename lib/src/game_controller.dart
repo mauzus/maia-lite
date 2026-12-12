@@ -112,6 +112,17 @@ class GameController extends ChangeNotifier {
   final bool? startingUseMoveHistory;
   final List<String>? startingPositionHistory;
   PlayerSide sideChoice = PlayerSide.white;
+  /// Set by the UI for consecutive Random-color rematches: forces the side to
+  /// alternate instead of re-rolling. Cleared whenever a game starts outside
+  /// the rematch chain (home, quit, fresh game).
+  PlayerSide? forcedSide;
+  /// Player rating frozen at match start, written into the PGN headers and
+  /// session data so recent games keep the rating played at, not the current.
+  int? playerRating;
+  /// Ratings frozen at match start for session snapshots; immune to later
+  /// Elo updates or the next game's bot re-roll.
+  int? matchPlayerRating;
+  int? matchElo;
   bool useMoveHistoryPreference = false;
   bool maxOpeningVariety = defaultMaxOpeningVariety;
   TimePreset preferredTimePreset = TimePreset.unlimited;
@@ -503,6 +514,9 @@ class GameController extends ChangeNotifier {
         parsedTree.root.position.fen,
       );
       _playerColor = saved['playerIsWhite'] as bool? ?? true ? dc.Side.white : dc.Side.black;
+      playerRating = saved['playerRating'] as int?;
+      matchPlayerRating = playerRating;
+      matchElo = saved['elo'] as int?;
       elo = saved['elo'] as int? ?? 1500;
       timePreset = preset;
       customMinutes = saved['customMinutes'] as int? ?? 10;
@@ -601,7 +615,14 @@ class GameController extends ChangeNotifier {
     }
   }
 
-  Map<String, Object?> snapshot({String? recentState}) => {
+  Map<String, Object?> snapshot({String? recentState}) {
+    final frozenPlayer = int.tryParse(
+      '${tree.headers[playerIsWhite ? 'WhiteElo' : 'BlackElo']}',
+    );
+    final frozenMaia = int.tryParse(
+      '${tree.headers[playerIsWhite ? 'BlackElo' : 'WhiteElo']}',
+    );
+    return {
     'schema': 2,
     'type': 'game',
     'recentState':
@@ -620,7 +641,8 @@ class GameController extends ChangeNotifier {
     },
     'tree': tree.toJson(),
     'playerIsWhite': playerIsWhite,
-    'elo': elo,
+    'playerRating': frozenPlayer ?? matchPlayerRating ?? playerRating,
+    'elo': frozenMaia ?? matchElo ?? elo,
     'samplingGameId': samplingGameId,
     'samplingStartedAt': samplingStartedAt?.toUtc().toIso8601String(),
     'maiaUseMoveHistory': useMoveHistory,
@@ -647,7 +669,8 @@ class GameController extends ChangeNotifier {
     if (_pendingPhysicalMaiaMove != null) 'pendingPhysicalMaiaMove': _pendingPhysicalMaiaMove,
     if (_chessnutTakebackRestoreActive) 'chessnutTakebackRestore': true,
     if (_chessnutResetPending) 'chessnutResetPending': true,
-  };
+    };
+  }
 
   Future<bool> saveGame({
     bool allowDuringStart = false,

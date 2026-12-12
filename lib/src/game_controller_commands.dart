@@ -386,16 +386,21 @@ extension GameControllerCommands on GameController {
       samplingGameId = SamplingCapture.newId();
       samplingStartedAt = gameStartedAt.toUtc();
       elo = normalizeMaiaRating(elo);
+      matchElo = elo;
+      matchPlayerRating = playerRating;
       cancelDrawClaim();
       presentation?.cancelFeedback();
       _stopChessnutLedRefresh();
       if (!resetChessnutBoard) {
+        final forced = forcedSide;
         final randomWhite = Random().nextBool();
-        _playerColor = switch (sideChoice) {
-          PlayerSide.white => dc.Side.white,
-          PlayerSide.black => dc.Side.black,
-          PlayerSide.random => randomWhite ? dc.Side.white : dc.Side.black,
-        };
+        _playerColor = forced != null
+            ? (forced == PlayerSide.white ? dc.Side.white : dc.Side.black)
+            : switch (sideChoice) {
+                PlayerSide.white => dc.Side.white,
+                PlayerSide.black => dc.Side.black,
+                PlayerSide.random => randomWhite ? dc.Side.white : dc.Side.black,
+              };
       }
       _updateBoardUi(() {
         final initial = resetChessnutBoard || startingFen == null
@@ -451,8 +456,16 @@ extension GameControllerCommands on GameController {
             'Site': 'Mobile Maia',
             'Date': dateTag,
             'Round': '-',
-            'White': playerIsWhite ? 'Player' : '$maiaPgnName ($elo)',
-            'Black': playerIsWhite ? '$maiaPgnName ($elo)' : 'Player',
+            if (playerRating != null)
+              if (playerIsWhite) ...{
+                'WhiteElo': '$playerRating',
+                'BlackElo': '$elo',
+              } else ...{
+                'WhiteElo': '$elo',
+                'BlackElo': '$playerRating',
+              },
+            'White': playerIsWhite ? 'Player' : maiaPgnName,
+            'Black': playerIsWhite ? maiaPgnName : 'Player',
             'Result': '*',
             if (!resetChessnutBoard &&
                 startingFen != null &&
@@ -514,6 +527,8 @@ extension GameControllerCommands on GameController {
   Future<bool> goHome() async {
     if (drill != null) return exitDrill(home: true);
     if (_startingGame || _clearingGameSession) return false;
+    // Leaving for home ends any rematch side-alternation chain.
+    forcedSide = null;
     // Stop late autosaves before returning control to Home.
     _clearingGameSession = true;
     try {

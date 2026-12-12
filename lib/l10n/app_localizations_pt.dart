@@ -2024,4 +2024,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String playerRatingLine(String rating) {
     return 'Seu Elo: $rating';
   }
+
+  @override
+  String playerNewRatingLine(String rating) {
+    return 'Your new rating: $rating';
+  }
 }
