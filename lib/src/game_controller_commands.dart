@@ -1,6 +1,21 @@
 part of '../main.dart';
 
 extension GameControllerCommands on GameController {
+  /// Holds Stockfish only for the evaluation, so it quits shortly after
+  /// (Lichess engine_providers.dart).
+  Future<StockfishReview> _evaluateDrawOffer(String fen) async {
+    final stockfish = StockfishAnalyzer.instance..retain();
+    try {
+      return await stockfish.evaluate(
+        fen,
+        scope: inferenceScope,
+        background: true,
+      );
+    } finally {
+      stockfish.release();
+    }
+  }
+
   bool get canTakeBack {
     if (finished || drawOfferEvaluating || ply == 0) {
       return false;
@@ -291,6 +306,8 @@ extension GameControllerCommands on GameController {
 
   void resume() {
     if (_disposed ||
+        // An open draw-claim popup holds the game until it is answered.
+        _claimRequest != null ||
         !_started ||
         _startingGame ||
         _chessnutResetPending ||
@@ -429,11 +446,12 @@ extension GameControllerCommands on GameController {
               )
             : const [];
         if (!resetChessnutBoard) _boardFlipped = false;
-        presentation?.resetGameView();
+        presentation?.resetGameView(newGame: true);
         drawOfferEvaluating = false;
         lastDrawOfferFen = null;
         savedAsIncomplete = false;
         importedPgn = false;
+        _savedDrillId = null;
         _chessnutGameActive = _useChessnutGo;
         _pendingPhysicalMaiaMove = null;
         _chessnutTakebackRestoreActive = false;
@@ -676,11 +694,7 @@ extension GameControllerCommands on GameController {
     try {
       final review = drawEvaluator != null
           ? await drawEvaluator!(fen)
-          : await StockfishAnalyzer.instance.evaluate(
-              fen,
-              scope: inferenceScope,
-              background: true,
-            );
+          : await _evaluateDrawOffer(fen);
       if (_disposed || !identical(request, drawOfferRequest)) return;
       if (generation != _generation || fen != position.fen || finished) {
         _updateBoardUi(() {
@@ -744,8 +758,25 @@ extension GameControllerCommands on GameController {
         _reviewOpen) {
       return null;
     }
+    // The auto-claim setting ends the game at once, without the popup
+    // (D86). A 50-move claim still asks.
+    if (_autoClaimThreefold && repetitionCount(position, positions) >= 3) {
+      await claimDraw(repetition: true);
+      return true;
+    }
     _claimPromptSuppressed = true;
     final request = _claimRequest = Object();
+    // The game waits for the answer (D86): the clock stops and Maia does not
+    // move, so a reply can't take the repetition away while the player
+    // decides. FIDE 9.2 claims go with the repeating move, and 6.12b lets the
+    // claimant stop the clocks. Physical-board games run no clock (D59).
+    if (!_chessnutGameActive && !clock.paused) {
+      clock.pause();
+      // Stopping charges the time since the last tick; a flag it settles
+      // ends the game and cancels this claim, so no popup opens.
+      if (!identical(_claimRequest, request)) return true;
+      if (_thinking && !isPlayerTurn) _invalidate();
+    }
     _changed();
     presentation?.updateBoard();
     unawaited(saveGame());
@@ -757,12 +788,16 @@ extension GameControllerCommands on GameController {
     _changed();
     presentation?.updateBoard();
     if (_disposed || !drawClaimAvailable) {
+      if (!_disposed && !finished) resume();
       return true;
     }
     if (claim == true) {
       await claimDraw();
       return true;
     }
+    // Declined or dismissed: the clock runs again and Maia moves if it is
+    // her turn.
+    resume();
     if (_chessnutGameActive && _chessnutPosition != null) {
       _queueChessnutPosition(_chessnutPosition!);
     }

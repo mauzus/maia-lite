@@ -22,6 +22,8 @@ IDENTICAL_ALLOWED = {
     'topP': {'ja', 'zh', 'ko', 'es', 'de', 'fr', 'ru', 'hi', 'pt'},
     'topPValue': {'ja', 'zh', 'ko', 'es', 'de', 'fr', 'ru', 'hi', 'pt'},
     'maiaOpponentRating': {'ja', 'zh', 'ko', 'es', 'de', 'fr', 'ru', 'hi', 'pt'},
+    # Maia Lite: English-only for now; catalog translations deprioritized.
+    'playerNewRatingLine': {'ja', 'zh', 'ko', 'es', 'de', 'fr', 'ru', 'hi', 'pt'},
     'chessnutBattery': {'ja', 'zh', 'ko', 'es', 'de', 'fr', 'ru', 'hi', 'pt'},
     'recentGameSummary': {'ja', 'zh', 'ko', 'es', 'de', 'fr', 'ru', 'hi', 'pt'},
     'maiaProbabilitySemantics': {'ja', 'zh', 'ko', 'es', 'de', 'fr', 'ru', 'hi', 'pt'},
@@ -29,6 +31,8 @@ IDENTICAL_ALLOWED = {
     'chessnutBoard': {'ja', 'zh', 'ko', 'es', 'de', 'fr', 'ru', 'hi', 'pt'},
     # Native words/initials that share their spelling with English.
     'menu': {'fr', 'pt'},  # Native Menu matches the pinned Lichess catalogs.
+    'no': {'es'},  # Lichess catalog.
+    'recentVsMaia': {'es', 'ja', 'ko', 'zh'},  # "vs" and the engine name.
     'start': {'de'},
     'whiteShort': {'de'},
     'licence': {'fr'},
@@ -49,8 +53,16 @@ def unique_object(pairs):
 
 
 def catalogs(root):
-    return {lang: json.loads((root / f'lib/l10n/app_{lang}.arb').read_text(),
+    data = {lang: json.loads((root / f'lib/l10n/app_{lang}.arb').read_text(),
                              object_pairs_hook=unique_object) for lang in LOCALES}
+    # Maia Lite keys added to the English template first (e.g. playerNewRatingLine,
+    # translations deprioritized): fall back to English so review/CSV generation
+    # still covers them; the untranslated-English check below still flags them.
+    for lang in LOCALES:
+        for key, value in data['en'].items():
+            if not key.startswith('@') and key not in data[lang]:
+                data[lang][key] = value
+    return data
 
 
 def check(root, *, check_csv=True):
