@@ -251,5 +251,5 @@ Iteration on top of the 2026-12-09 state (user is actively playing/testing the a
 
 ### Release history
 - v0.0.1: release id 477923104, 16 assets, verified.
-- v0.0.2: version 0.0.2+2, commit `793d388`, built this round; release upload pending.
-- v0.0.3: version 0.0.3+3, commit , merged upstream 2.8.0; release 479618685, 16 assets uploaded and verified.
+- v0.0.2: version 0.0.2+2, commit 793d388, release 479560722, 16 assets uploaded and verified.
+- v0.0.3: version 0.0.3+3, commit 2ded141, merged upstream 2.8.0; release 479618685, 16 assets uploaded and verified.
