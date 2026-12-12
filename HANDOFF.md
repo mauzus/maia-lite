@@ -234,7 +234,8 @@ Iteration on top of the 2026-12-09 state (user is actively playing/testing the a
 ### Building all 16 variants (one command)
 - `python tool/build_maia_variant.py all` from the repo root. The script sets its own env (JAVA_HOME, ANDROID_HOME, ANDROID_USER_HOME, GRADLE_USER_HOME, PUB_CACHE, TEMP/TMP, APPDATA/LOCALAPPDATA -> `.tools/` paths) — no manual env setup needed.
 - Per size it copies `assets/models/maia3-<size>.onnx` -> `assets/models/maia.onnx`, builds fat + `--split-per-abi`, collects into `build/variants/` as `maia-lite-<size>.apk` and `maia-lite-<size>-<abi>.apk`, then restores the 3M model.
-- 4 sizes (3m/5m/23m/79m) x 4 APKs = 16 outputs. This takes a long time: run it as a background job, be patient, don't re-poll in a loop; builds share CPU so avoid heavy concurrent work.
+- 4 sizes (3m/5m/23m/79m) x 4 APKs = 16 outputs.
+- **Single-variant request**: when the user asks for ONE variant (e.g. "build me the 23M arm64 APK"), use `python tool/build_maia_variant.py <size> --abi <armeabi-v7a|arm64-v8a|x86_64>`. It skips the universal/fat build entirely. Never build all 4 APKs for one request unless asked for everything; the universal fat APK is the slow, wasted part. This takes a long time: run it as a background job, be patient, don't re-poll in a loop; builds share CPU so avoid heavy concurrent work.
 - Release signing is automatic (`signingConfigs.mobileMaiaRelease`, keystore `.tools/keystore/mobile-maia-lite.p12`, alias `mobile-maia`, password in `.tools/keystore/password.txt`).
 - `--target-platform android-arm64` alone yields a universal APK; per-ABI needs `--split-per-abi`.
 

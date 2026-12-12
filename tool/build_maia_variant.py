@@ -70,7 +70,7 @@ def run(command: list[str], env: dict[str, str]) -> None:
     subprocess.run(command, cwd=ROOT, env=env, check=True)
 
 
-def build_variant(size: str, env: dict[str, str]) -> None:
+def build_variant(size: str, env: dict[str, str], abi: str | None = None) -> None:
     source = MODEL_DIR / f"maia3-{size}.onnx"
     if not source.is_file():
         sys.exit(
@@ -78,23 +78,24 @@ def build_variant(size: str, env: dict[str, str]) -> None:
             f"tool/export_maia3_onnx.py --model {size} --output assets/models/{source.name}"
         )
     shutil.copyfile(source, MODEL_DIR / "maia.onnx")
-    run(
-        [
-            str(FLUTTER), "build", "apk", "--release", "--no-pub",
-            f"-PmaiaModelSize={size}", f"--dart-define=MAIA_VARIANT={size}",
-        ],
-        env,
-    )
-    apk = ROOT / "build" / "app" / "outputs" / "flutter-apk" / "app-release.apk"
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    target = OUTPUT_DIR / f"maia-lite-{size}.apk"
-    shutil.copyfile(apk, target)
-    digest = hashlib.sha256()
-    with target.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    print(f"Built {target}: {target.stat().st_size} bytes, SHA-256 {digest.hexdigest()}", flush=True)
-    # Per-ABI extras: one smaller APK per architecture.
+    if abi is None:
+        run(
+            [
+                str(FLUTTER), "build", "apk", "--release", "--no-pub",
+                f"-PmaiaModelSize={size}", f"--dart-define=MAIA_VARIANT={size}",
+            ],
+            env,
+        )
+        apk = ROOT / "build" / "app" / "outputs" / "flutter-apk" / "app-release.apk"
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        target = OUTPUT_DIR / f"maia-lite-{size}.apk"
+        shutil.copyfile(apk, target)
+        digest = hashlib.sha256()
+        with target.open("rb") as handle:
+            for block in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(block)
+        print(f"Built {target}: {target.stat().st_size} bytes, SHA-256 {digest.hexdigest()}", flush=True)
+    # Per-ABI builds: one smaller APK per architecture (abi given -> only that one).
     run(
         [
             str(FLUTTER), "build", "apk", "--release", "--no-pub", "--split-per-abi",
@@ -103,11 +104,11 @@ def build_variant(size: str, env: dict[str, str]) -> None:
         env,
     )
     split_dir = ROOT / "build" / "app" / "outputs" / "flutter-apk"
-    for abi in ("armeabi-v7a", "arm64-v8a", "x86_64"):
-        split_apk = split_dir / f"app-{abi}-release.apk"
+    for target_abi in (("armeabi-v7a", "arm64-v8a", "x86_64") if abi is None else (abi,)):
+        split_apk = split_dir / f"app-{target_abi}-release.apk"
         if not split_apk.is_file():
             sys.exit(f"Missing split APK {split_apk.name}")
-        split_target = OUTPUT_DIR / f"maia-lite-{size}-{abi}.apk"
+        split_target = OUTPUT_DIR / f"maia-lite-{size}-{target_abi}.apk"
         shutil.copyfile(split_apk, split_target)
         print(f"Built {split_target}: {split_target.stat().st_size} bytes", flush=True)
 
@@ -115,6 +116,10 @@ def build_variant(size: str, env: dict[str, str]) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sizes", help="Variant sizes to build (3m/5m/23m/79m), or 'all'")
+    parser.add_argument(
+        "--abi",
+        help="Build only one per-ABI APK (armeabi-v7a/arm64-v8a/x86_64); skips the universal APK. Default builds all four.",
+    )
     args = parser.parse_args()
     sizes = list(SIZES) if args.sizes == "all" else [
         size.strip().lower() for size in args.sizes.split(",")
@@ -128,7 +133,7 @@ def main() -> None:
     run([str(FLUTTER), "build", "apk", "--release", "--config-only"], env)
     run([str(DART), "tool/prepare_reproducible_package_config.dart", ".dart_tool/package_config.json"], env)
     for size in sizes:
-        build_variant(size, env)
+        build_variant(size, env, abi=args.abi)
     # Keep the working tree at the committed default so git stays clean.
     default_model = MODEL_DIR / "maia3-3m.onnx"
     if default_model.is_file():
