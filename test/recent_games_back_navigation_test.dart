@@ -171,14 +171,9 @@ void main() {
 
           await open(tester, 41);
           await back(tester, predictive: predictive);
-          expect(find.text('Leave current game?'), findsOneWidget);
-          await back(tester, predictive: predictive); // Cancel.
-          expect(find.byType(RecentGamesPage), findsNothing);
-          expect(archive.activeId, 'game-41');
-          await back(tester, predictive: predictive);
-          await tester.tapAndSettle(
-            find.widgetWithText(FilledButton, 'Continue'),
-          );
+          // Only watching this incomplete saved game: Back leaves without a
+          // confirmation dialog and returns to the Recent list.
+          expect(find.text('Leave current game?'), findsNothing);
           expect(find.byType(RecentGamesPage), findsOneWidget);
           expect(archive.records['game-41']!['recentState'], 'incomplete');
           expect(archive.activeId, 'game-41');

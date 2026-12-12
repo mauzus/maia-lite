@@ -396,9 +396,6 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     _updateScreenWakeLock(state);
   }
 
-/// Temporary: show the raw internal save data when opening a recent game.
-static const bool kDebugShowRawSave = true;
-
   Future<bool> _restoreGame(Map<String, dynamic> saved) async {
     _inRestore = true;
     // The watched game gets its own end screen; never reuse a prior game's
@@ -419,11 +416,6 @@ static const bool kDebugShowRawSave = true;
               rating is int ? rating : _savedPlayerRatingFromHeaders();
           if (rating is int) _controller.playerRating = rating;
         });
-      }
-      // The raw-save dialog is a temporary inspection aid on device; widget
-      // tests must not be blocked by it.
-      if (kDebugShowRawSave && Platform.environment['FLUTTER_TEST'] != 'true') {
-        await _showRawSaveDebug(saved);
       }
       return true;
     } catch (error, stackTrace) {
@@ -450,40 +442,6 @@ static const bool kDebugShowRawSave = true;
     final white = int.tryParse('${tree.headers['WhiteElo']}');
     final black = int.tryParse('${tree.headers['BlackElo']}');
     return _controller.playerIsWhite ? white : black;
-  }
-
-  /// Temporary debug: show the exact internal save data of the opened recent
-  /// game, with a button to copy it. No reformatting — the raw persisted form.
-  Future<void> _showRawSaveDebug(Map<String, dynamic> saved) async {
-    if (!mounted) return;
-    String raw;
-    try {
-      raw = jsonEncode(saved);
-    } catch (_) {
-      raw = saved.toString();
-    }
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        scrollable: true,
-        title: const Text('Raw save data (debug)'),
-        content: SelectableText(raw),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: raw));
-              Navigator.of(dialogContext).pop();
-            },
-            child: const Text('Copy'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n(dialogContext).close),
-          ),
-        ],
-      ),
-    );
   }
 
   Future<bool?> _presentDrawClaim({required bool fiftyMove}) async {
@@ -2205,7 +2163,7 @@ static const bool kDebugShowRawSave = true;
     if (_controller._startingGame || _controller._leavingGame) return;
     _controller._leavingGame = true;
     try {
-      if (!_controller.finished && !_controller.canDiscardEmptyGame) {
+      if (_controller.needsLeaveConfirmation) {
         final confirmed = await _confirmEraseCurrentGame();
         if (!confirmed || !mounted) return;
       }

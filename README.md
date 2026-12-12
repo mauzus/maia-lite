@@ -1,6 +1,6 @@
 # Maia Lite
 
-A humble fork for older phones (and other small features) of the amazing [Dash1971/maia-chess-android](https://github.com/Dash1971/maia-chess-android).
+A humble fork of the amazing [Dash1971/maia-chess-android](https://github.com/Dash1971/maia-chess-android). The focus of this fork is to make it work better on older phones, with a few other small features I personally wanted.
 
 <p align="center">
   <img src="docs/screenshots/maia-lite-1.png" width="360" alt="Beautiful game by a high-rated human player against Maia">
@@ -13,10 +13,10 @@ A humble fork for older phones (and other small features) of the amazing [Dash19
   - Maia3-5M: [all architectures](https://github.com/mauzus/maia-lite/releases/download/v0.0.1/Maia-Lite-5M-v0.0.1.apk) (182MB), [armeabi-v7a only](https://github.com/mauzus/maia-lite/releases/download/v0.0.1/Maia-Lite-5M-v0.0.1-armeabi-v7a.apk) (71MB), [arm64-v8a only](https://github.com/mauzus/maia-lite/releases/download/v0.0.1/Maia-Lite-5M-v0.0.1-arm64-v8a.apk) (82MB), [x86_64 only](https://github.com/mauzus/maia-lite/releases/download/v0.0.1/Maia-Lite-5M-v0.0.1-x86_64.apk) (89MB)
   - Maia3-23M: [all architectures](https://github.com/mauzus/maia-lite/releases/download/v0.0.1/Maia-Lite-23M-v0.0.1.apk) (245MB), [armeabi-v7a only](https://github.com/mauzus/maia-lite/releases/download/v0.0.1/Maia-Lite-23M-v0.0.1-armeabi-v7a.apk) (134MB), [arm64-v8a only](https://github.com/mauzus/maia-lite/releases/download/v0.0.1/Maia-Lite-23M-v0.0.1-arm64-v8a.apk) (145MB), [x86_64 only](https://github.com/mauzus/maia-lite/releases/download/v0.0.1/Maia-Lite-23M-v0.0.1-x86_64.apk) (152MB)
   - Maia3-79M: [all architectures](https://github.com/mauzus/maia-lite/releases/download/v0.0.1/Maia-Lite-79M-v0.0.1.apk) (443MB), [armeabi-v7a only](https://github.com/mauzus/maia-lite/releases/download/v0.0.1/Maia-Lite-79M-v0.0.1-armeabi-v7a.apk) (332MB), [arm64-v8a only](https://github.com/mauzus/maia-lite/releases/download/v0.0.1/Maia-Lite-79M-v0.0.1-arm64-v8a.apk) (343MB), [x86_64 only](https://github.com/mauzus/maia-lite/releases/download/v0.0.1/Maia-Lite-79M-v0.0.1-x86_64.apk) (350MB)
-- Ability to play rated games against Maia: takebacks disabled, automatic matchmaking against a similarly rated Maia, and your local Elo tracked as you gain or lose games.
+- Ability to play rated games against Maia: takebacks disabled, automatic matchmaking against a similarly rated Maia, and your local Elo tracked as you win or lose games.
 - Can be installed side-by-side with the original app (separate package IDs).
 - Same AGPL-3.0 license as upstream.
-- First release (0.0.1), based on upstream Mobile Maia 2.7.1.
+- Current release (0.0.1) based on upstream Mobile Maia 2.7.1.
 
 ## Installing
 

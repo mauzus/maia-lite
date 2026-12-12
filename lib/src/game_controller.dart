@@ -180,6 +180,14 @@ class GameController extends ChangeNotifier {
   dc.Side _playerColor = dc.Side.white;
   _PlayMessage _status = _PlayMessage.chooseSettings;
 
+  /// Player moves on the played path when the current game instance was
+  /// loaded. Only moves beyond this baseline count as the player having moved
+  /// in the current session — a watched record's historic moves don't count.
+  int _playerMovesAtGameLoad = 0;
+
+  /// True when the current game instance was restored from a Recent record.
+  bool _wasRestoredRecord = false;
+
   NativeTree get tree => _tree;
   int get generation => _generation;
   bool get started => _started;
@@ -196,6 +204,19 @@ class GameController extends ChangeNotifier {
   String? get forcedResult => _naturalEnding ? null : result;
   bool get naturalGameOver => _naturalEnding;
   int get ply => _tree.playedPath.size;
+
+  /// Moves on the played path made by the player. The path alternates strictly
+  /// from the root side to move.
+  int get _playerMoveCount {
+    final playerMovesFirst =
+        playerIsWhite == (_tree.root.position.turn == dc.Side.white);
+    return playerMovesFirst ? (ply + 1) ~/ 2 : ply ~/ 2;
+  }
+
+  /// True once the player has played at least one move in the current game
+  /// instance. Maia's moves alone — e.g. its first move when the player is
+  /// Black — do not count as the game being in progress.
+  bool get playerHasMoved => _playerMoveCount > _playerMovesAtGameLoad;
   dc.Position get position => _tree.root.nodeAt(_tree.playedPath).position;
   bool get isPlayerTurn => position.turn == _playerColor;
   bool get drawClaimAvailable => _started && !finished && canClaimDraw(position, positions);
@@ -290,6 +311,7 @@ class GameController extends ChangeNotifier {
     String? recordedResult,
     Object? forcedResult,
     bool maiaFailed = false,
+    bool restoredRecord = false,
   }) {
     final incoming = tree.root.nodeAt(tree.playedPath).position;
     final natural = recordedResult == null
@@ -304,6 +326,8 @@ class GameController extends ChangeNotifier {
     _tree = tree;
     _restoreClockCheckpoints(clockHistory);
     _playerColor = playerSide;
+    _wasRestoredRecord = restoredRecord;
+    _playerMovesAtGameLoad = _playerMoveCount;
     _started = true;
     _maiaFailed = maiaFailed;
     _naturalEnding = false;
@@ -541,6 +565,7 @@ class GameController extends ChangeNotifier {
         recordedResult: recordedResult,
         forcedResult: saved['forcedResult'],
         maiaFailed: saved['maiaFailed'] == true,
+        restoredRecord: true,
       );
       _boardFlipped = saved['flipped'] as bool? ?? false;
       importedPgn = saved['importedPgn'] == true;
@@ -680,6 +705,11 @@ class GameController extends ChangeNotifier {
     if (!_started || _reviewOpen || _clearingGameSession || (_startingGame && !allowDuringStart)) {
       return true;
     }
+    // Never persist a plain game where only Maia has moved (e.g. its first
+    // move when the player is Black): the player contributed nothing, so the
+    // game is not worth keeping in Recent. A brand-new game with no moves yet
+    // (ply == 0) still establishes its active session.
+    if (isDisposableGame && ply > 0) return true;
     final generation = _generation;
     final recoveringStorage = _storageFailed;
     try {

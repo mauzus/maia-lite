@@ -524,6 +524,30 @@ extension GameControllerCommands on GameController {
       _tree.comments.isEmpty &&
       !_tree.headers.containsKey('FEN');
 
+  /// Whether leaving an unfinished game must ask for confirmation. The player
+  /// must have moved in this session, or the game carries import/custom-start/
+  /// return context a fresh game would lose. A watched record with no new
+  /// player move is left without asking.
+  bool get needsLeaveConfirmation =>
+      drill == null &&
+      !finished &&
+      (playerHasMoved ||
+          (!_wasRestoredRecord &&
+              (importedPgn || startingFen != null || returnToPrevious)));
+
+  /// A fresh plain game the player has not contributed a move to (only Maia
+  /// may have moved). Such games are never persisted to Recent and never ask
+  /// for confirmation on leave.
+  bool get isDisposableGame =>
+      _started &&
+      !_wasRestoredRecord &&
+      !finished &&
+      !playerHasMoved &&
+      drill == null &&
+      !importedPgn &&
+      startingFen == null &&
+      !returnToPrevious;
+
   Future<bool> goHome() async {
     if (drill != null) return exitDrill(home: true);
     if (_startingGame || _clearingGameSession) return false;
@@ -542,7 +566,7 @@ extension GameControllerCommands on GameController {
         // Enqueue before a child restores its source or Home starts another game.
         // Recent already includes saved incomplete/completed active records;
         // startNew/prepareHome archive them without a delayed clear here.
-        final saving = canDiscardEmptyGame
+        final saving = isDisposableGame
             ? store.discardActive(keepArchive: true)
             : store.save({'schema': 1, ...snapshot()});
         unawaited(

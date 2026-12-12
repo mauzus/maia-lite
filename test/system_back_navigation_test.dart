@@ -143,17 +143,10 @@ void main() {
         await back(tester);
         expectNoExit();
         if (state == 'unfinished') {
-          expect(find.text('Leave current game?'), findsOneWidget);
-          // Cancel the confirmation without leaving the game.
-          await back(tester);
-          expect(
-            find.byKey(const ValueKey('game-home-button')),
-            findsOneWidget,
-          );
-          expect(await loadActiveSession(), isNotNull);
-          await back(tester);
-          await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
-          await tester.pumpAndSettle();
+          // Only watching this saved game: Back leaves without a confirmation
+          // dialog and returns to the Recent list, game still saved there.
+          expect(find.text('Leave current game?'), findsNothing);
+          expect(find.byType(RecentGamesPage), findsOneWidget);
         }
         if (state != 'fresh') {
           expect(find.byType(RecentGamesPage), findsOneWidget);
