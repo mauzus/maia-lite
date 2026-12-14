@@ -16,7 +16,7 @@ A humble fork of the amazing [Dash1971/maia-chess-android](https://github.com/Da
 - Ability to play rated games against Maia: takebacks disabled, automatic matchmaking against a similarly rated Maia, and your local Elo tracked as you win or lose games.
 - Can be installed side-by-side with the original app (separate package IDs).
 - Same AGPL-3.0 license as upstream.
-- Current release (0.0.1) based on upstream Mobile Maia 2.7.1.
+- Current release (0.0.3) based on upstream Mobile Maia 2.8.0.
 
 ## Installing
 
