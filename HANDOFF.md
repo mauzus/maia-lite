@@ -221,6 +221,7 @@ Iteration on top of the 2026-12-09 state (user is actively playing/testing the a
 - **Per-ABI builds**: `tool/build_maia_variant.py` now also emits `--split-per-abi` APKs (3M v7a = 64MB vs 175MB fat).
 - **Matchmaking fix**: `pickMaiaBotRating` = approaching bracket ((player+50)~/100*100) +/-10 jitter; 700 bot only for 650-749 players. Committed `01d0a59`.
 - **README**: screenshots in `docs/screenshots/maia-lite-{1,2}.png`, per-size/per-ABI download links, install section, credits; published.
+- **README merge rule (2026-12-16, user order)**: the fork README is OURS only — never merge upstream README changes into it. Upstream restructured their README (F-Droid/Zapstore/Preview links, Contents) and it conflicted once during the 2.8.0+5 merge; resolution was `git checkout 0ba33c2 -- README.md` (fork version, 26 lines). In every future merge: resolve `README.md` conflicts with `--ours`, never take upstream's side. The user edits the README himself.
 - **HANDOFF.md is gitignored/untracked** (lost once during the history rebuild; restored from `ad41190` + this section).
 - **Deprioritized backlog**: "Rated" translations into 9 catalogs, ~20 Windows-only test failures (8 in pgn_collection_import proven pre-existing via worktree baseline).
 
