@@ -254,3 +254,14 @@ Iteration on top of the 2026-12-09 state (user is actively playing/testing the a
 - v0.0.1: release id 477923104, 16 assets, verified.
 - v0.0.2: version 0.0.2+2, commit 793d388, release 479560722, 16 assets uploaded and verified.
 - v0.0.3: version 0.0.3+3, commit 2ded141, merged upstream 2.8.0; release 479618685, 16 assets uploaded and verified.
+
+### Speed rules (owner orders, 2026-12-16) — read first, follow next time
+- **Push early**: commit + push the fix BEFORE notes, builds and anything else. Do not polish first.
+- **NEVER run `dart format` over whole files**: the repo was formatted with an older formatter; the bundled dart 3.13 reformatted ~640 lines of play.dart alone (had to revert and redo a 9-line edit). Hand-match surrounding style instead.
+- **Verification budget = one `dart analyze <file>`**: env needed: APPDATA and LOCALAPPDATA -> `.tools/appdata`, full-access sandbox. Skip whole-repo `flutter analyze` (~3 min) and don't chase `flutter test` env failures (""flutter tool cannot access the file or directory""). The owner tests the app himself; he finds problems.
+- **Build exactly what was asked**: single variant -> `python tool/build_maia_variant.py <size> --abi <arm64-v8a|armeabi-v7a|x86_64>`; never extra sizes/ABIs. Run as background job, collect once, no polling loops.
+- **Git push on this host**: origin needs the token URL `https://x-access-token:<tok>@github.com/mauzus/maia-lite.git` (tok = `.tools/github-token.txt`) with `-c http.sslBackend=openssl`, full-access sandbox (sh.exe signal pipe fails under workspace-write). If rejected: `pull --rebase` then push.
+- **Sandbox quirk**: flutter/dart tooling writes %APPDATA%/%LOCALAPPDATA%; redirect both to `.tools/appdata` and escalate once instead of retrying workspace-write variants.
+
+### Fixed 2026-12-16
+- App-bar reset/new-game button now alternates Random colors like Rematch and the hamburger menu (play.dart `new-game-button` onPressed sets `forcedSide` before `requestNewGame()`). Commit fa65efc1, pushed to origin/maia-lite. Built 79M arm64-v8a only.
