@@ -2613,7 +2613,15 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
             key: const ValueKey('new-game-button'),
             onPressed: _controller._storageBlocked || _controller._startingGame
                 ? null
-                : _controller.requestNewGame,
+                : () {
+                    // Same side handling as Rematch: Random alternates.
+                    _controller.forcedSide = _controller.sideChoice == PlayerSide.random
+                        ? (_controller.playerColor == dc.Side.white
+                            ? PlayerSide.black
+                            : PlayerSide.white)
+                        : null;
+                    unawaited(_controller.requestNewGame());
+                  },
             icon: const Icon(Icons.refresh),
             tooltip: _drill != null
                 ? l10n(context).drillNewPosition
